@@ -29,6 +29,13 @@ GitHub Actions (toutes les heures)
 
 La collecte tourne ensuite seule, toutes les heures. Le bouton fléché en haut de la page recharge les dernières données. Chaque tuile a un bouton **Détails** (description, seuils, historique, source). Les **Détails** du score contiennent le lien **Lancer une collecte**, qui ouvre la page GitHub permettant de déclencher une collecte immédiate.
 
+## Installer sur le téléphone
+
+- **Android (Chrome)** : ouvrir la page, puis toucher **Installer** à côté de la jauge, ou menu ⋮ → « Installer l'application ».
+- **iPhone (Safari)** : bouton Partager → « Sur l'écran d'accueil ».
+
+Hors connexion, l'application affiche les dernières données connues. Fichiers concernés : `manifest.webmanifest`, `sw.js` et `icons/`.
+
 ## Tester en local (optionnel)
 
 ```bash
