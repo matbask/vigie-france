@@ -1,0 +1,44 @@
+name: Collecte des indicateurs
+
+on:
+  schedule:
+    - cron: "17 * * * *"   # toutes les heures, à la 17e minute (heure UTC)
+  workflow_dispatch:        # bouton « Run workflow » pour lancer une collecte à la main
+
+permissions:
+  contents: write
+
+concurrency:
+  group: collecte
+  cancel-in-progress: false
+
+jobs:
+  collecte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Installer les dépendances
+        run: pip install -r requirements.txt
+
+      - name: Collecter les données
+        run: python collect.py
+
+      - name: Publier data.json et history.json
+        run: |
+          git config user.name  "vigie-bot"
+          git config user.email "vigie-bot@users.noreply.github.com"
+          git add data.json history.json
+          if git diff --cached --quiet; then
+            echo "Aucun changement."
+          else
+            git commit -m "Collecte $(date -u +'%Y-%m-%d %H:%M') UTC"
+            git pull --rebase --autostash
+            git push
+          fi
