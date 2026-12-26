@@ -66,6 +66,8 @@ h2{font-size:24px;margin:28px 0 12px}
 .val{margin-top:auto}
 .val .num{font-size:36px}
 .val .u{color:var(--ink-2);font-size:14px;margin-left:4px}
+.tile .bar{height:6px;margin-block:2px}
+.tile .bar i{height:16px}
 .foot{display:flex;flex-wrap:wrap;gap:0 8px;justify-content:space-between;font-size:14px}
 .tile .link::after{content:"";position:absolute;inset:0;border-radius:6px} /* toute la tuile ouvre les détails */
 .empty{color:var(--ink-2)}
@@ -149,7 +151,7 @@ const valueHTML = w => `<p class="val"><span class="num">${w.value}</span><span 
 function tile(i){
   const w = view(i);
   return `<article class="tile" data-state="${i.state}">
-    <h3>${esc(w.title)}</h3>${valueHTML(w)}
+    <h3>${esc(w.title)}</h3>${valueHTML(w)}${bar(i)}
     <div class="foot"><span class="state">${w.state}</span><button class="link" type="button" data-id="${i.id}" aria-label="Détails : ${esc(w.title)}">Détails</button></div>
   </article>`;
 }
