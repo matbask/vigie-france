@@ -354,13 +354,23 @@ def f16():
            src="https://www.newyorkfed.org/research/policy/gscpi", srcName="Fed de New York")
 def f17():
     import pandas as pd
+
+    def as_date(x):
+        """Vraie date Excel, ou texte du type '30-Nov-2026' (format actuel de la Fed)."""
+        if isinstance(x, datetime):
+            return None if pd.isna(x) else x
+        try:
+            return datetime.strptime(x.strip(), "%d-%b-%Y") if isinstance(x, str) else None
+        except ValueError:
+            return None
+
     raw = get("https://www.newyorkfed.org/medialibrary/research/interactives/gscpi/downloads/gscpi_data.xlsx").content
     sheets = pd.read_excel(io.BytesIO(raw), sheet_name=None, header=None)
     best = None
     for df in sheets.values():
         for _, row in df.iterrows():
             vals = row.tolist()
-            dt = next((x for x in vals if isinstance(x, (datetime, pd.Timestamp))), None)
+            dt = next((d for d in map(as_date, vals) if d is not None), None)
             num = [x for x in vals if isinstance(x, (int, float)) and not isinstance(x, bool) and not pd.isna(x) and -10 < x < 10]
             if dt is not None and num:
                 if best is None or pd.Timestamp(dt) > best[0]:

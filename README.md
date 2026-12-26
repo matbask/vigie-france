@@ -26,7 +26,7 @@ GitHub Actions (toutes les heures)
 6. **Lancer la première collecte** : onglet « Actions » → « Collecte des indicateurs » → « Run workflow ». Au bout d'une à deux minutes, `data.json` apparaît dans le dépôt.
 7. **Publier la page** : « Settings » → « Pages » → « Source : Deploy from a branch », branche `main`, dossier `/ (root)`, puis « Save ». L'adresse sera `https://VOTRE-NOM.github.io/vigie-france/`.
 
-La collecte tourne ensuite seule, toutes les heures. Le bouton **Mettre à jour** de la page recharge les dernières données. Le bouton **Lancer une collecte** ouvre la page GitHub qui permet de déclencher une collecte immédiate.
+La collecte tourne ensuite seule, toutes les heures. Le bouton fléché en haut de la page recharge les dernières données. Chaque tuile a un bouton **Détails** (description, seuils, historique, source). Les **Détails** du score contiennent le lien **Lancer une collecte**, qui ouvre la page GitHub permettant de déclencher une collecte immédiate.
 
 ## Tester en local (optionnel)
 
