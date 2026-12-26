@@ -15,7 +15,7 @@ GitHub Actions (toutes les heures)
 - **`index.html`** : la page. Elle ne contacte aucune source elle-même. Elle lit `data.json`, ce qui évite les blocages navigateur (*CORS*).
 - **`.github/workflows/collect.yml`** : la tâche planifiée qui lance la collecte toutes les heures.
 - **`history.json`** : l'historique des valeurs, qui alimente les courbes. Il se remplit au fil des collectes. Toutes les collectes récentes sont gardées (2 mois pour le score, 14 jours pour les indicateurs), puis une moyenne par jour, sans limite de durée.
-- **`estimation.json`** : les archives des 12 mois précédant la mise en ligne, affichées en pointillés.
+- **`estimation.json`** : les archives des 12 mois précédant la mise en ligne, signalées comme telles sous les graphiques.
 
 ## Installation (15 minutes, sans ligne de commande)
 
@@ -42,7 +42,7 @@ Ajoutez `--debug` pour afficher le détail des erreurs.
 
 ## Historique estimé
 
-`reconstituer.py` a servi une fois, à la mise en ligne, à estimer le score des 12 mois précédents à partir des archives de 26 sources. Il récupère aussi les valeurs passées de ces 26 indicateurs. Le résultat est rangé à part, dans `estimation.json`, et s'affiche en pointillés. Il ne se mélange jamais aux collectes réelles. F11, F12, N05 et N11 en sont absents, faute d'archives utilisables. Les délais de publication sont approchés et les chiffres sont ceux d'aujourd'hui, révisions comprises.
+`reconstituer.py` a servi une fois, à la mise en ligne, à estimer le score des 12 mois précédents à partir des archives de 26 sources. Il récupère aussi les valeurs passées de ces 26 indicateurs. Le résultat est rangé à part, dans `estimation.json`, et signalé sous les graphiques. Il ne se mélange jamais aux collectes réelles. F11, F12, N05 et N11 en sont absents, faute d'archives utilisables. Les délais de publication sont approchés et les chiffres sont ceux d'aujourd'hui, révisions comprises.
 
 ## Les 30 indicateurs
 

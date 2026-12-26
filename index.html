@@ -10,7 +10,8 @@
 <style>
 :root{
   --ground:#E9EDF2; --panel:#F8FAFC; --ink:#0F1B2D; --ink-2:#44536A; --line:#D3DAE3; --accent:#1F4FD1;
-  --ok:#1A7A4C; --warn:#A85A0C; --bad:#C3302C; --na:#5F6C80;
+  --ok:#1A7A4C; --warn:#A85A0C; --bad:#C3302C; --na:#5F6C80; /* textes */
+  --ok-g:#1FA463; --warn-g:#EC8209; --bad-g:#E23D38; /* tracés, plus vifs */
   --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
   --body:"Source Sans 3","Segoe UI",system-ui,sans-serif;
   color-scheme:light;
@@ -19,6 +20,7 @@
   :root{
     --ground:#0C1320; --panel:#131C2C; --ink:#E6ECF5; --ink-2:#A8B5C8; --line:#26324A; --accent:#7EA0FF;
     --ok:#4CC38A; --warn:#F0A04B; --bad:#FF6B63; --na:#8A97AB;
+    --ok-g:#4CC38A; --warn-g:#F0A04B; --bad-g:#FF6B63;
     color-scheme:dark;
   }
 }
@@ -181,7 +183,7 @@ function bar(i){
   const [lo,hi] = i.scale, pct = x => Math.max(0, Math.min(100, (x-lo)/(hi-lo)*100));
   const a = pct(Math.min(i.warn,i.bad)), b = pct(Math.max(i.warn,i.bad));
   const z = i.dir === "up" ? ["ok","warn","bad"] : ["bad","warn","ok"];
-  return `<div class="bar" aria-hidden="true">${[a, b-a, 100-b].map((x,k) => `<span style="width:${x}%;background:var(--${z[k]})"></span>`).join("")}${i.v == null ? "" : `<i style="left:${pct(i.v)}%"></i>`}</div>`;
+  return `<div class="bar" aria-hidden="true">${[a, b-a, 100-b].map((x,k) => `<span style="width:${x}%;background:var(--${z[k]}-g)"></span>`).join("")}${i.v == null ? "" : `<i style="left:${pct(i.v)}%"></i>`}</div>`;
 }
 
 /* ---------- score ---------- */
@@ -191,7 +193,7 @@ function verdict(s){
 function gauge(s){
   const at = (p,r) => { const a = Math.PI*(1-p/100); return `${(140+r*Math.cos(a)).toFixed(1)} ${(130-r*Math.sin(a)).toFixed(1)}`; };
   const arcs = [[0,25,"ok"],[25,45,"warn"],[45,65,"bad",.7],[65,100,"bad"]].map(([a,b,c,o=1]) =>
-    `<path d="M${at(a+.6,110)}A110 110 0 0 1 ${at(b-.6,110)}" fill="none" stroke="var(--${c})" stroke-width="22" opacity="${o}"/>`).join("");
+    `<path d="M${at(a+.6,110)}A110 110 0 0 1 ${at(b-.6,110)}" fill="none" stroke="var(--${c}-g)" stroke-width="22" opacity="${o}"/>`).join("");
   const needle = s == null ? "" : `<path d="M140 130L${at(s,92)}" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/>`;
   return `<svg class="gauge" viewBox="0 0 280 190" role="img" aria-label="Score global : ${s ?? "–"} sur 100">${arcs}${needle}<circle cx="140" cy="130" r="8" fill="var(--ink)"/>
     <text x="30" y="150" text-anchor="middle">0</text><text x="250" y="150" text-anchor="middle">100</text><text class="num" x="140" y="186" text-anchor="middle">${s ?? "–"}</text></svg>`;
@@ -213,11 +215,13 @@ const localDay = t => { const d = new Date(t); return new Date(t - d.getTimezone
 const dateFmt = o => { const f = new Intl.DateTimeFormat("fr-FR", o); return t => f.format(t); };
 const stateOf = (i,v) => i.dir === "up" ? (v >= i.bad ? "bad" : v >= i.warn ? "warn" : "ok") : (v <= i.bad ? "bad" : v <= i.warn ? "warn" : "ok");
 
+const firstReal = () => dateFmt({dateStyle:"short"})(+new Date(HIST._score[0][0]+"Z")); // première collecte réelle
+
 const SCORE_CHART = {
   id: "_score", period: 1, gap: 2, join: false, // un trou de plus de 2 jours sans collecte interrompt la ligne
   zones: [[0,"ok"],[25,"warn"],[45,"bad"]], domain: () => [0,100], ticks: () => [0,25,45,65,100],
-  format: v => nf(v, Number.isInteger(v) ? 0 : 1), label: v => verdict(v)[0], past: "estimé",
-  note: () => `Pointillés : estimation sur ${EST.n} indicateurs.`,
+  format: v => nf(v, Number.isInteger(v) ? 0 : 1), label: v => verdict(v)[0], state: v => verdict(v)[1], past: "estimé",
+  note: () => `Avant le ${firstReal()} : estimation sur ${EST.n} indicateurs.`,
 };
 function indicatorChart(i){
   const lo = Math.min(i.warn,i.bad), hi = Math.max(i.warn,i.bad), up = i.dir === "up";
@@ -230,8 +234,8 @@ function indicatorChart(i){
       for (let v = Math.ceil(a/step)*step; v <= b + step*1e-6; v += step) out.push(+v.toPrecision(12));
       return out;
     },
-    format: v => (i.sg && v > 0 ? "+" : "") + nf(v, i.dec) + (i.unit ? " " + i.unit : ""), label: v => STATES[stateOf(i,v)], past: "archive",
-    note: () => "Pointillés : archives de la source.",
+    format: v => (i.sg && v > 0 ? "+" : "") + nf(v, i.dec) + (i.unit ? " " + i.unit : ""), label: v => STATES[stateOf(i,v)], state: v => stateOf(i,v), past: "archive",
+    note: () => `Avant le ${firstReal()} : archives de la source.`,
   };
 }
 
@@ -279,16 +283,22 @@ function chart(root, o){
     const x = t => L + (t-a)/(b-a)*(W-L-R), y = v => T + (hi-v)/(hi-lo)*(H-T-B);
     const zones = o.zones.map(([z,c],k) => { // bande de couleur à gauche : normal, divergent, alerte
       const z0 = Math.max(lo, z), z1 = Math.min(hi, o.zones[k+1]?.[0] ?? Infinity), h = y(z0) - y(z1) - 2;
-      return h > 0 ? `<rect x="${L-5}" y="${y(z1)+1}" width="3" height="${h}" fill="var(--${c})"/>` : ""; }).join("");
+      return h > 0 ? `<rect x="${L-5}" y="${y(z1)+1}" width="3" height="${h}" fill="var(--${c}-g)"/>` : ""; }).join("");
     const grid = marks.map((v,k) => `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-10}" y="${y(v)+4}" text-anchor="end">${names[k]}</text>`).join("");
     const n = W < 480 ? 2 : 4, tick = dateFmt(b-a <= 2*DAY ? {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"} : b-a > 200*DAY ? {month:"short",year:"numeric"} : {day:"numeric",month:"short"});
     const dates = Array.from({length:n+1}, (_,k) => `<text x="${L+(W-L-R)*k/n}" y="${H-4}" text-anchor="${k === 0 ? "start" : k === n ? "end" : "middle"}">${tick(a+(b-a)*k/n)}</text>`).join("");
-    const past = pts.filter(p => p[2]), real = pts.filter(p => !p[2]);
-    if (o.join && past.length && real.length) past.push(real[0]);
-    const line = l => l.map(([t,v],k) => { const on = k && t - l[k-1][0] <= o.gap*DAY; return `${on ? "L" : "M"}${x(t).toFixed(1)} ${y(v).toFixed(1)}${on ? "" : "h0"}`; }).join("");
+    // la courbe prend la couleur de la zone traversée : mêmes seuils que la bande de gauche
+    const paint = `courbe${o.id}`, at = v => ((hi-v)/(hi-lo)).toFixed(4);
+    const stops = o.zones.map(([z,c],k) => [Math.max(lo, z), Math.min(hi, o.zones[k+1]?.[0] ?? Infinity), c]).filter(([z0,z1]) => z1 > z0).reverse()
+      .map(([z0,z1,c]) => [z1,z0].map(v => `<stop offset="${at(v)}" style="stop-color:var(--${c}-g)"/>`).join("")).join("");
+    const parts = l => l.reduce((out,p,k) => { k && p[0] - l[k-1][0] <= o.gap*DAY ? out.at(-1).push(p) : out.push([p]); return out; }, []);
+    const path = l => "M" + l.map(([t,v]) => `${x(t).toFixed(1)} ${y(v).toFixed(1)}`).join("L") + (l.length > 1 ? "" : "h0");
+    const curve = l => parts(l).map(g => `${g.length > 1 ? `<path d="${path(g)}V${H-B}H${x(g[0][0]).toFixed(1)}Z" fill="url(#${paint})" opacity=".25"/>` : ""}
+      <path d="${path(g)}" fill="none" stroke="url(#${paint})" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`).join("");
+    const past = pts.filter(p => p[2]), curves = o.join ? curve(pts) : curve(past) + curve(pts.filter(p => !p[2]));
     const last = pts.at(-1);
-    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${grid}${zones}${dates}<path d="${line(past)}" fill="none" stroke="var(--ink-2)" stroke-width="2" stroke-linejoin="round" stroke-dasharray="4 3"/><path d="${line(real)}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-      <line class="cur" y1="${T}" y2="${H-B}" stroke="var(--ink-2)" hidden/><circle r="4" fill="${last[2] ? "var(--ink-2)" : "var(--accent)"}" stroke="var(--panel)" stroke-width="2" cx="${x(last[0])}" cy="${y(last[1])}"/></svg><div class="tip" hidden></div>`;
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${grid}${zones}${dates}<defs><linearGradient id="${paint}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${T}" y2="${H-B}">${stops}</linearGradient></defs>${curves}
+      <line class="cur" y1="${T}" y2="${H-B}" stroke="var(--ink-2)" hidden/><circle r="5" fill="var(--${o.state(last[1])}-g)" stroke="var(--panel)" stroke-width="2" cx="${x(last[0])}" cy="${y(last[1])}"/></svg><div class="tip" hidden></div>`;
     const full = dateFmt({dateStyle:"long"});
     box.setAttribute("aria-label", `Du ${full(a)} au ${full(b)} : minimum ${o.format(Math.min(...vals))}, maximum ${o.format(Math.max(...vals))}, dernier ${o.format(last[1])}`);
     const first = all()[0][0];
@@ -299,7 +309,7 @@ function chart(root, o){
     if (!plot) return;
     const on = k != null, [t,v,past] = plot.pts[on ? k : plot.pts.length-1], line = q(".cur"), dot = q("circle"), tip = q(".tip"), px = plot.x(t);
     plot.at = on ? k : null; line.toggleAttribute("hidden", !on); tip.hidden = !on;
-    line.setAttribute("x1", px); line.setAttribute("x2", px); dot.setAttribute("cx", px); dot.setAttribute("cy", plot.y(v)); dot.setAttribute("fill", past ? "var(--ink-2)" : "var(--accent)");
+    line.setAttribute("x1", px); line.setAttribute("x2", px); dot.setAttribute("cx", px); dot.setAttribute("cy", plot.y(v)); dot.setAttribute("fill", `var(--${o.state(v)}-g)`);
     if (!on) return;
     tip.innerHTML = `<b>${esc(o.format(v))}</b> ${o.label(v)}${past ? ` (${o.past})` : ""}<br>${dateFmt(plot.daily || past ? {dateStyle:"medium"} : {dateStyle:"short",timeStyle:"short"})(t)}`;
     const w = tip.offsetWidth; tip.style.left = Math.max(0, px + 12 + w > plot.W ? px - 12 - w : px + 12) + "px";
