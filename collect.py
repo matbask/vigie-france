@@ -156,6 +156,8 @@ def fr(x, d=1):
 #  dir "up"   : plus la valeur monte, plus c'est risqué
 #  dir "down" : plus la valeur baisse, plus c'est risqué
 #  w          : poids dans le score (3 = signal majeur)
+#  month      : la mesure porte sur un mois entier (affichée « nov. 2026 », pas à une date)
+#  max_age    : âge limite en jours, si celui de la fréquence (MAX_AGE) ne convient pas
 # =============================================================================
 INDICATORS = []
 
@@ -168,7 +170,7 @@ def indicator(**meta):
 
 
 # ----------------------------------------------------------------- FINANCIER
-@indicator(id="F01", g="fin", w=3, name="Spread OAT–Bund 10 ans", unit="pb", dec=0, dir="up",
+@indicator(id="F01", month=True, g="fin", w=3, name="Spread OAT–Bund 10 ans", unit="pb", dec=0, dir="up",
            warn=70, bad=100, scale=[20, 160], freq="Mensuelle (moyenne du mois)",
            desc="Prime de risque exigée sur la dette française face à l'Allemagne.",
            src="https://data.ecb.europa.eu/data/datasets/IRS", srcName="BCE · Bundesbank")
@@ -306,7 +308,7 @@ def f12():
     return dict(v=r["e10"], d=NOW.isoformat(), extra=f"Gazole {fr(r['gazole'], 3)} €/L · {fr(r['n'], 0)} stations")
 
 
-@indicator(id="F13", g="fin", w=2, name="Défaillances d'entreprises (cumul 12 mois)", unit="", dec=0, dir="up",
+@indicator(id="F13", month=True, g="fin", w=2, name="Défaillances d'entreprises (cumul 12 mois)", unit="", dec=0, dir="up",
            warn=60000, bad=68000, scale=[30000, 80000], freq="Mensuelle · BODACC quotidien",
            desc="Faillites sur un an glissant. Le flux BODACC des 7 derniers jours est affiché en complément.",
            src="https://www.insee.fr/fr/statistiques/serie/001656101", srcName="INSEE · BODACC")
@@ -324,7 +326,7 @@ def f13():
     return dict(v=v, d=month_end(per), extra=extra)
 
 
-@indicator(id="F14", sg=True, g="fin", w=2, name="Nouveaux crédits à l'habitat (3 mois, vs N-1)", unit="%", dec=1,
+@indicator(id="F14", month=True, sg=True, g="fin", w=2, name="Nouveaux crédits à l'habitat (3 mois, vs N-1)", unit="%", dec=1,
            dir="down", warn=-10, bad=-25, scale=[-40, 30], freq="Mensuelle",
            desc="Volume des nouveaux prêts immobiliers aux ménages, 3 derniers mois comparés à l'an dernier.",
            src="https://data.ecb.europa.eu/data/datasets/MIR", srcName="BCE – statistiques MIR")
@@ -336,7 +338,7 @@ def f14():
                 extra=f"{fr(obs[-1][1] / 1000, 1)} Md€ en {obs[-1][0]}")
 
 
-@indicator(id="F15", g="fin", w=3, name="Climat des affaires (INSEE)", unit="", dec=1, dir="down",
+@indicator(id="F15", month=True, g="fin", w=3, name="Climat des affaires (INSEE)", unit="", dec=1, dir="down",
            warn=100, bad=95, scale=[75, 115], freq="Mensuelle",
            desc="Moyenne long terme = 100. Remplace le PMI, payant.",
            src="https://www.insee.fr/fr/statistiques/serie/001565530", srcName="INSEE")
@@ -354,7 +356,7 @@ def f16():
     return dict(v=b["eur_24h_change"], d=iso_ts(b["last_updated_at"]), extra=f"Cours : {fr(b['eur'], 0)} €")
 
 
-@indicator(id="F17", g="fin", w=1, name="Pression sur les chaînes d'approvisionnement (GSCPI)", unit="σ", dec=2,
+@indicator(id="F17", month=True, g="fin", w=1, name="Pression sur les chaînes d'approvisionnement (GSCPI)", unit="σ", dec=2,
            dir="up", warn=1.0, bad=2.0, scale=[-2, 4.5], freq="Mensuelle",
            desc="Écart à la normale, en écarts-types. Fret, délais, pénuries. Remplace l'indice Drewry, payant.",
            src="https://www.newyorkfed.org/research/policy/gscpi", srcName="Fed de New York")
@@ -447,7 +449,7 @@ def n05():
     return dict(v=n, d=iso_ts(j["time"]))
 
 
-@indicator(id="N06", sg=True, g="non", w=3, name="Offres d'emploi en ligne (vs N-1)", unit="%", dec=1, dir="down",
+@indicator(id="N06", max_age=45, sg=True, g="non", w=3, name="Offres d'emploi en ligne (vs N-1)", unit="%", dec=1, dir="down",
            warn=-10, bad=-20, scale=[-40, 20], freq="Quotidienne",
            desc="Les recruteurs coupent leurs annonces avant que le chômage monte.",
            src="https://data.indeed.com/#/postings", srcName="Indeed Hiring Lab")
@@ -462,7 +464,7 @@ def n06():
     return dict(v=pct(v, o), d=last["date"], extra=f"Indice {fr(v, 1)} (base 100 = 1er février 2020)")
 
 
-@indicator(id="N07", g="non", w=2, name="Climat de l'emploi (INSEE)", unit="", dec=1, dir="down",
+@indicator(id="N07", month=True, g="non", w=2, name="Climat de l'emploi (INSEE)", unit="", dec=1, dir="down",
            warn=100, bad=95, scale=[75, 115], freq="Mensuelle",
            desc="Intentions d'embauche des chefs d'entreprise. Moyenne long terme = 100.",
            src="https://www.insee.fr/fr/statistiques/serie/001796629", srcName="INSEE")
@@ -471,7 +473,7 @@ def n07():
     return dict(v=obs[-1][1], d=month_end(obs[-1][0]), extra=f"Mois précédent : {fr(obs[-2][1], 1)}")
 
 
-@indicator(id="N08", sg=True, g="non", w=1, name="Créations de micro-entreprises (vs N-1)", unit="%", dec=1, dir="up",
+@indicator(id="N08", month=True, sg=True, g="non", w=1, name="Créations de micro-entreprises (vs N-1)", unit="%", dec=1, dir="up",
            warn=10, bad=20, scale=[-20, 40], freq="Mensuelle",
            desc="Bondissent quand les licenciements montent : auto-emploi contraint.",
            src="https://www.insee.fr/fr/statistiques/serie/010755410", srcName="INSEE")
@@ -480,7 +482,7 @@ def n08():
     return dict(v=pct(obs[-1][1], obs[0][1]), d=month_end(obs[-1][0]), extra=f"{fr(obs[-1][1], 0)} créations en {obs[-1][0]}")
 
 
-@indicator(id="N09", sg=True, g="non", w=1, name="Immatriculations de voitures neuves (vs N-1)", unit="%", dec=1, dir="down",
+@indicator(id="N09", month=True, sg=True, g="non", w=1, name="Immatriculations de voitures neuves (vs N-1)", unit="%", dec=1, dir="down",
            warn=-5, bad=-15, scale=[-30, 25], freq="Mensuelle",
            desc="Confiance des ménages pour les gros achats.",
            src="https://www.insee.fr/fr/statistiques/serie/010756763", srcName="INSEE / SDES")
@@ -489,7 +491,7 @@ def n09():
     return dict(v=pct(obs[-1][1], obs[0][1]), d=month_end(obs[-1][0]), extra=f"{fr(obs[-1][1], 0)} voitures en {obs[-1][0]}")
 
 
-@indicator(id="N10", g="non", w=2, name="Logements autorisés (cumul 12 mois)", unit="", dec=0, dir="down",
+@indicator(id="N10", month=True, g="non", w=2, name="Logements autorisés (cumul 12 mois)", unit="", dec=0, dir="down",
            warn=380000, bad=330000, scale=[250000, 520000], freq="Mensuelle",
            desc="Le BTP a 12 à 18 mois d'avance sur le reste de l'économie.",
            src="https://www.insee.fr/fr/statistiques/serie/001718158", srcName="INSEE / SDES (Sitadel)")
@@ -637,6 +639,20 @@ def state_of(ind, v):
     return "bad" if v <= ind["bad"] else "warn" if v <= ind["warn"] else "ok"
 
 
+# Âge au-delà duquel une mesure ne compte plus, en jours, selon le début de la fréquence déclarée.
+# Les délais normaux de publication et les jours fériés sont compris.
+MAX_AGE = {"Mensuelle": 100, "Hebdomadaire": 35, "Quotidienne": 7, "Temps réel (séances)": 7}
+
+
+def expired(ind, d):
+    if not d:
+        return False
+    t = datetime.fromisoformat(d)
+    t = t if t.tzinfo else t.replace(tzinfo=timezone.utc)
+    limit = ind.get("max_age") or next((n for f, n in MAX_AGE.items() if ind["freq"].startswith(f)), 2)
+    return NOW - t > timedelta(days=limit)
+
+
 def score(items):
     sw = sum(i["w"] for i in items if i["state"] != "na")
     if not sw:
@@ -696,7 +712,8 @@ def main(only=None):
             print(f"  ÉCHEC {ind['id']}  {ind['name'][:50]:<50} {e}")
             if "--debug" in sys.argv:
                 traceback.print_exc()
-        item["state"] = state_of(ind, item["v"])
+        item["expired"] = item["v"] is not None and expired(ind, item["d"])
+        item["state"] = "na" if item["expired"] else state_of(ind, item["v"])
         out.append(item)
 
         if item["status"] == "ok" and item["v"] is not None:

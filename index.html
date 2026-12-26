@@ -58,6 +58,9 @@ h1{font-size:30px;text-transform:uppercase;letter-spacing:.02em}
 @media (prefers-reduced-motion: reduce){.busy svg{animation:none}}
 #notice{border:1px solid var(--warn);border-radius:6px;padding:10px 14px;margin-bottom:16px}
 
+.intro{max-width:62ch;padding-bottom:16px;color:var(--ink-2)}
+footer{margin-top:36px;padding-top:16px;border-top:1px solid var(--line);font-size:14px;color:var(--ink-2)}
+footer nav{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:8px}
 .score{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding-bottom:20px}
 .gauge{width:min(260px,58vw);flex:none}
 .gauge text{fill:var(--ink-2);font-size:14px}
@@ -89,6 +92,7 @@ h2{font-size:24px;margin:28px 0 12px}
 .tile:hover{border-color:var(--ink-2)}
 .tile h3{overflow-wrap:anywhere;font-size:15px;line-height:1.25;font-weight:600;text-wrap:balance}
 .val{margin-top:auto}
+.when{font-size:13px;color:var(--ink-2);margin-top:-4px}
 .val .num{font-size:36px}
 .val .u{color:var(--ink-2);font-size:14px;margin-left:4px}
 .tile .bar{height:6px;margin-block:2px}
@@ -109,6 +113,11 @@ dialog::backdrop{background:rgb(5 10 20 / .6)}
 dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:15px}
 dt{color:var(--ink-2)}
 dd{overflow-wrap:anywhere}
+#dBody h3{font-size:17px;margin-top:24px}
+#dBody h3+*{margin-top:6px}
+.sources{list-style:none;padding:0;margin-bottom:0;font-size:15px}
+.sources li{padding:8px 0;border-top:1px solid var(--line)}
+.sources span{display:block;font-size:14px;color:var(--ink-2)}
 </style>
 </head>
 <body>
@@ -123,11 +132,16 @@ dd{overflow-wrap:anywhere}
 </header>
 <div id="notice" role="alert" hidden></div>
 <main id="main" hidden>
+  <p class="intro">Vigie France suit <span id="count"></span> signaux qui se dégradent souvent avant une crise : finance, emploi, énergie, santé. Le score va de 0 (calme) à 100 (crise probable). <a href="#methode">Comment ça marche</a></p>
   <div class="score" id="score"></div>
   <section class="hist" id="scoreHist" aria-label="Évolution du score global"></section>
   <div class="chips" id="chips" role="group" aria-label="Filtrer par état"></div>
   <div id="groups"></div>
 </main>
+<footer>
+  <p>Site indépendant, sans lien avec l'État. Données publiques, collectées automatiquement.</p>
+  <nav aria-label="À propos"><a href="#methode">Méthode et sources</a><a href="https://github.com/matbask/vigie-france" target="_blank" rel="noopener">Code source</a><a href="https://github.com/matbask/vigie-france/issues" target="_blank" rel="noopener">Signaler une erreur</a></nav>
+</footer>
 </div>
 
 <dialog id="dlg" aria-labelledby="dTitle">
@@ -142,7 +156,7 @@ const $ = id => document.getElementById(id);
 const STATES = {bad:"Alerte", warn:"Divergent", ok:"Normal", na:"Sans donnée"};
 const GROUPS = {fin:"Financier", non:"Non financier"};
 const WEIGHTS = {1:"Faible", 2:"Moyenne", 3:"Majeure"};
-let DATA = null, HIST = {}, EST = {}, drawScore = null, installer = null, loadedAt = 0, filter = "all";
+let DATA = null, HIST = {}, EST = {}, drawScore = null, installer = null, loadedAt = 0, shown = "", filter = "all";
 
 /* ---------- formatage ---------- */
 const nf = (v,d) => new Intl.NumberFormat("fr-FR",{minimumFractionDigits:d,maximumFractionDigits:d}).format(v);
@@ -158,6 +172,17 @@ function ago(iso){
   const h = Math.round(m/60); return h < 48 ? `il y a ${h} h` : `il y a ${Math.round(h/24)} j`;
 }
 
+// âge de la mesure elle-même, et non de la collecte
+function when(i, long){
+  if (i.v == null) return "Source indisponible";
+  if (!i.d) return "";
+  if (i.month) return new Intl.DateTimeFormat("fr-FR", {month: long ? "long" : "short", year:"numeric", timeZone:"UTC"}).format(new Date(i.d));
+  if (long || new Date(i.d) > Date.now()) return fmtDate(i.d);
+  if (/T\d/.test(i.d)) return ago(i.d);
+  const n = Math.round((new Date(localDay(Date.now())) - new Date(i.d)) / 864e5);
+  return n < 1 ? "aujourd'hui" : n === 1 ? "hier" : `il y a ${n} j`;
+}
+
 /* ---------- logique commune : chaque indicateur passe par view(), puis tile() et details() ---------- */
 function view(i){
   const up = i.dir === "up", d = i.dec >= 3 ? 2 : i.dec, unit = i.unit ? " " + i.unit : "";
@@ -166,7 +191,7 @@ function view(i){
     title: i.name.replace(/\s*\([^)]*\)/g, ""),   // la précision entre parenthèses n'apparaît que dans les détails
     value: i.v == null ? "–" : (i.sg && i.v > 0 ? "+" : "") + nf(i.v, i.dec),
     unit: i.v == null ? "" : i.unit,
-    state: STATES[i.state] + (i.status === "stale" ? " (ancien)" : ""),
+    state: i.expired ? "Périmé" : STATES[i.state],
     warn: limit(i.warn), bad: limit(i.bad),
     source: i.status === "ok" ? `Collecté ${ago(i.fetched)}` : i.status === "stale" ? "En échec, dernière valeur conservée" : "En échec",
   };
@@ -176,7 +201,7 @@ const valueHTML = w => `<p class="val"><span class="num">${w.value}</span><span 
 function tile(i){
   const w = view(i);
   return `<article class="tile" data-state="${i.state}">
-    <h3>${esc(w.title)}</h3>${valueHTML(w)}${bar(i)}
+    <h3>${esc(w.title)}</h3>${valueHTML(w)}<p class="when">${when(i)}</p>${bar(i)}
     <div class="foot"><span class="state">${w.state}</span><button class="link" type="button" data-id="${i.id}" aria-label="Détails : ${esc(w.title)}">Détails</button></div>
   </article>`;
 }
@@ -186,8 +211,8 @@ function details(i){
     ${bar(i)}
     <p>${esc(i.desc)}</p>
     <section id="dHist" aria-label="Évolution"></section>
-    ${rows([["Mesure", esc(i.name)], ["Complément", esc(i.extra)], ["Divergent", w.warn], ["Alerte", w.bad], ["Importance", WEIGHTS[i.w]],
-      ["Date", fmtDate(i.d)], ["Fréquence", esc(i.freq)], ["Source", `<a href="${esc(i.src)}" target="_blank" rel="noopener">${esc(i.srcName)}</a>`], ["Connexion", w.source]])}`;
+    ${rows([["Nom complet", esc(i.name)], ["Complément", esc(i.extra)], ["Divergent", w.warn], ["Alerte", w.bad], ["Importance", WEIGHTS[i.w]],
+      ["Date de la mesure", i.v == null ? "" : when(i, true)], ["Fréquence", esc(i.freq)], ["Source", `<a href="${esc(i.src)}" target="_blank" rel="noopener">${esc(i.srcName)}</a>`], ["Connexion", w.source]])}`;
 }
 const rows = list => `<dl>${list.filter(r => r[1]).map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join("")}</dl>`;
 
@@ -212,13 +237,23 @@ function gauge(s){
 }
 function scoreDetails(){
   const s = DATA.score, n = DATA.indicators.length, of100 = x => x == null ? "–" : `${x} / 100`;
-  const m = location.hostname.match(/^([^.]+)\.github\.io$/), repo = location.pathname.split("/").filter(Boolean)[0];
   return `${rows([["Global", of100(s.global)], ...Object.keys(GROUPS).map(g => [GROUPS[g], of100(s[g])]), ["Évalués", `${n - DATA.counts.na} sur ${n}`],
       ["Collecte", `${fmtDate(DATA.generated)}, ${DATA.sources.ko} source(s) en échec`]])}
-    <p>Chaque indicateur vaut 0 (normal), 50 (divergent) ou 100 (alerte). Le score est leur moyenne, pondérée par l'importance.</p>
     ${rows([["Calme","moins de 25"],["Vigilance","25 à 44"],["Tension","45 à 64"],["Crise probable","65 et plus"]])}
-    <p>Les seuils sont indicatifs. Ils signalent une montée du risque, pas une date de crise. Ce n'est pas un conseil en investissement.</p>
-    ${m && repo ? `<p><a href="https://github.com/${m[1]}/${repo}/actions/workflows/collect.yml" target="_blank" rel="noopener">Lancer une collecte</a></p>` : ""}`;
+    <p><a href="#methode">Méthode et sources</a></p>
+    <p><a href="https://github.com/matbask/vigie-france/actions/workflows/collect.yml" target="_blank" rel="noopener">Lancer une collecte</a></p>`;
+}
+function method(){
+  return `<h3>Le score</h3>
+    <p>Chaque indicateur vaut 0 (normal), 50 (divergent) ou 100 (alerte). Le score est leur moyenne, pondérée par l'importance (faible 1, moyenne 2, majeure 3).</p>
+    <h3>Les seuils</h3>
+    <p>Certains ont un repère naturel : 100 est la moyenne de long terme des climats de l'INSEE, et une pente des taux sous 0 est une inversion. Les autres sont fixés à la main, sur des ordres de grandeur, sans validation statistique.</p>
+    <h3>La fraîcheur</h3>
+    <p>Chaque carte affiche l'âge de sa mesure. Une mesure trop ancienne est marquée « Périmé » et sort du score : après 2 jours pour le temps réel, 7 pour le quotidien, 35 pour l'hebdomadaire et 100 pour le mensuel (45 pour les offres d'emploi).</p>
+    <h3>Les limites</h3>
+    <p>Le score signale une montée du risque, pas une date de crise. Avant le ${firstReal()}, il est estimé à partir des archives de ${EST.n} indicateurs. Ce n'est pas un conseil en investissement.</p>
+    <h3>Les ${DATA.indicators.length} indicateurs</h3>
+    <ul class="sources">${DATA.indicators.map(i => { const w = view(i); return `<li>${esc(w.title)}<span>Divergent : ${w.warn}. Alerte : ${w.bad}.</span><span>${esc(i.freq)}. Source : <a href="${esc(i.src)}" target="_blank" rel="noopener">${esc(i.srcName)}</a></span></li>`; }).join("")}</ul>`;
 }
 
 /* ---------- évolution : un seul graphique, pour le score et pour chaque indicateur ---------- */
@@ -360,17 +395,19 @@ function render(){
     const list = DATA.indicators.filter(i => i.g === g && (filter === "all" || i.state === filter));
     return list.length ? `<section><h2>${GROUPS[g]}</h2><div class="grid">${list.map(tile).join("")}</div></section>` : "";
   }).join("") || `<p class="empty" style="margin-top:28px">Aucun indicateur.</p>`;
-  $("age").textContent = ago(DATA.generated);
+  $("age").textContent = "Collecte " + ago(DATA.generated);
+  $("count").textContent = DATA.indicators.length;
   $("main").hidden = false;
   if (drawScore) drawScore(); else { drawScore = chart($("scoreHist"), SCORE_CHART); drawScore(); }
 }
 function open(id){
-  const i = DATA.indicators.find(x => x.id === id);
-  $("dTitle").textContent = i ? view(i).title : "Score global";
-  $("dBody").innerHTML = i ? details(i) : scoreDetails();
-  $("dlg").showModal(); $("dlg").scrollTop = 0;
+  const i = DATA.indicators.find(x => x.id === id); shown = id;
+  $("dTitle").textContent = i ? view(i).title : id === "_method" ? "Méthode et sources" : "Score global";
+  $("dBody").innerHTML = i ? details(i) : id === "_method" ? method() : scoreDetails();
+  if (!$("dlg").open) $("dlg").showModal(); $("dlg").scrollTop = 0;
   if (i) chart($("dHist"), indicatorChart(i))(); // après l'ouverture : le graphique a besoin de sa largeur
 }
+const openMethod = () => { if (DATA && location.hash === "#methode") open("_method"); }; // adresse partageable
 function notice(text){ $("notice").textContent = text; $("notice").hidden = !text; }
 
 /* ---------- chargement ---------- */
@@ -383,7 +420,7 @@ async function load(){
       fetch("data.json"+bust).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }),
       json("history.json"), json("estimation.json")
     ]);
-    DATA = d; HIST = h; EST = e; loadedAt = Date.now(); render();
+    DATA = d; HIST = h; EST = e; const first = !loadedAt; loadedAt = Date.now(); render(); if (first) openMethod();
     notice(!navigator.onLine ? "Hors connexion : dernières données connues." : Date.now() - new Date(d.generated) > 3*3.6e6 ? "Données de plus de 3 heures : la collecte automatique semble arrêtée." : "");
   }catch(e){
     notice(location.protocol === "file:" ? "Ouvrez cette page via un serveur web (voir le README)." : `Données indisponibles (${e.message}).`);
@@ -393,6 +430,12 @@ async function load(){
 }
 
 $("refresh").addEventListener("click", load);
+addEventListener("hashchange", openMethod);
+document.addEventListener("click", e => { // ouvre tout de suite, sans attendre le changement d'adresse
+  if (!DATA || !e.target.closest('a[href="#methode"]')) return;
+  e.preventDefault(); history.replaceState(null, "", "#methode"); open("_method");
+});
+$("dlg").addEventListener("close", () => { if (shown === "_method" && !$("dlg").open) history.replaceState(null, "", location.pathname + location.search); });
 $("dClose").addEventListener("click", () => $("dlg").close());
 $("dlg").addEventListener("click", e => { if (e.target === $("dlg")) { // clic en dehors de la fenêtre
   const r = $("dlg").getBoundingClientRect();

@@ -107,7 +107,9 @@ Dans `collect.py`, chaque indicateur commence par un bloc `@indicator(...)` :
 - `warn` / `bad` : seuils divergent / alerte ;
 - `dir` : `"up"` si une hausse est inquiétante, `"down"` si c'est une baisse ;
 - `w` : poids dans le score (3 = signal majeur) ;
-- `scale` : bornes de la barre affichée.
+- `scale` : bornes de la barre affichée ;
+- `month` : la mesure porte sur un mois entier, affiché « nov. 2026 » ;
+- `max_age` : âge limite en jours, si celui de la fréquence ne convient pas.
 
 Pour ajouter un indicateur, copiez un bloc existant et changez la fonction de collecte.
 
@@ -117,4 +119,5 @@ Pour ajouter un indicateur, copiez un bloc existant et changez la fonction de co
 - **OpenSky** (N05) peut refuser les appels venant des serveurs de GitHub. **GDELT** (N11) limite le nombre de requêtes. Le collecteur réessaie, puis garde la dernière valeur.
 - **Le spread OAT–Bund** est une moyenne mensuelle, car aucune source gratuite sans clé ne diffuse l'OAT 10 ans au jour le jour. Le Bund quotidien est affiché en complément.
 - **Manifestations déclarées** (N14) : il n'existe pas de fichier national. L'indicateur suit 8 préfectures dont le formulaire en ligne publie des statistiques exploitables. Aucun n'a été trouvé pour Paris. Il compte les déclarations à la date de leur traitement, pas du défilé, et certains formulaires couvrent aussi des événements festifs.
-- Les seuils sont indicatifs. Ils signalent une montée du risque, pas une date de crise. Ce n'est pas un conseil en investissement.
+- **Fraîcheur** : une mesure trop ancienne est marquée « Périmé » et sort du score (2 jours pour le temps réel, 7 pour le quotidien, 35 pour l'hebdomadaire, 100 pour le mensuel, 45 pour N06).
+- Les seuils sont fixés à la main, sur des ordres de grandeur, sans validation statistique. Ils signalent une montée du risque, pas une date de crise. Ce n'est pas un conseil en investissement.
