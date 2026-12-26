@@ -31,8 +31,9 @@ import requests
 ROOT = Path(__file__).resolve().parent
 DATA_FILE = ROOT / "data.json"
 HIST_FILE = ROOT / "history.json"
-HIST_MAX = 400  # points conservés par indicateur
-SCORE_FULL_DAYS = 63  # score : toutes les collectes sur cette durée, puis une moyenne par jour, sans limite
+# Historique : toutes les collectes sur cette durée (en jours), puis une moyenne par jour, sans limite
+FULL_DAYS_SCORE = 63
+FULL_DAYS_INDICATOR = 14
 
 UA = {"User-Agent": "Mozilla/5.0 (VigieFrance; +https://github.com) Python-requests"}
 NOW = datetime.now(timezone.utc)
@@ -562,15 +563,18 @@ def score(items):
     return round(sum(POINTS[i["state"]] * i["w"] for i in items if i["state"] != "na") / sw)
 
 
-def compact_score(points):
-    """Historique du score : remplace les jours anciens par leur moyenne, pour garder des années sans grossir."""
-    limit = (NOW - timedelta(days=SCORE_FULL_DAYS)).date().isoformat()
-    days = {}
+def compact(points, full_days, digits):
+    """Garde toutes les collectes récentes et une moyenne par jour au-delà : des années d'historique sans grossir.
+    Les mesures datées au jour (sans heure : séries mensuelles, hebdomadaires…) sont gardées telles quelles."""
+    limit = (NOW - timedelta(days=full_days)).date().isoformat()
+    days, keep = {}, []
     for t, v in points:
-        if t[:10] < limit and v is not None:
-            days.setdefault(t[:10], []).append(v)
-    return ([[f"{d}T12:00", round(statistics.mean(v), 1)] for d, v in sorted(days.items())]
-            + [p for p in points if p[0][:10] >= limit])
+        if len(t) > 10 and t[:10] < limit:
+            if v is not None:
+                days.setdefault(t[:10], []).append(v)
+        else:
+            keep.append([t, v])
+    return sorted([[f"{d}T12:00", round(statistics.mean(v), digits)] for d, v in days.items()] + keep, key=lambda p: p[0])
 
 
 def load(path, default):
@@ -617,18 +621,19 @@ def main(only=None):
         if item["status"] == "ok" and item["v"] is not None:
             h = history.setdefault(ind["id"], [])
             key = (item["d"] or "")[:16]
+            point = [key, round(item["v"], 4)]
             if h and h[-1][0] == key:
-                h[-1] = [key, item["v"]]
+                h[-1] = point
             else:
-                h.append([key, item["v"]])
-            history[ind["id"]] = h[-HIST_MAX:]
+                h.append(point)
+            history[ind["id"]] = compact(h, FULL_DAYS_INDICATOR, 4)
 
     fin = [i for i in out if i["g"] == "fin"]
     non = [i for i in out if i["g"] == "non"]
     glob = score(out)
     gh = history.setdefault("_score", [])
     gh.append([NOW.isoformat()[:16], glob])
-    history["_score"] = compact_score(gh)
+    history["_score"] = compact(gh, FULL_DAYS_SCORE, 1)
 
     data = {
         "generated": NOW.isoformat(),

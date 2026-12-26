@@ -4,7 +4,8 @@ Vigie France — reconstitution estimée du score sur les 12 derniers mois.
 
 À lancer une seule fois, à la main : python reconstituer.py
 Recalcule le score jour par jour à partir des archives des sources, avec les seuils, les poids et
-la formule de collect.py, puis l'écrit dans history.json sous la clé "_est" (jamais dans "_score").
+la formule de collect.py, puis l'écrit dans estimation.json avec les archives de chaque indicateur.
+history.json, qui contient les collectes réelles, n'est jamais modifié.
 
 C'est une estimation :
   - les indicateurs sans archives gratuites sont absents (F11, F12, N05, N11) ;
@@ -35,6 +36,7 @@ LAG = {"F01": 12, "F06": 2, "F13": 45, "F14": 35, "F15": -7, "F17": 6,
 class Series:
     """Valeurs datées ; upto(jour) renvoie celles qui étaient connues ce jour-là."""
     def __init__(self, points, lag=0):
+        self.lag = lag
         self.pts = sorted((d + timedelta(days=lag), v) for d, v in points)
         self.days = [d for d, _ in self.pts]
 
@@ -78,15 +80,15 @@ def month_perf(s, d):
     return c.pct(p[-1], p[0])
 
 
-# ---- une fonction par indicateur : elle télécharge l'archive et renvoie f(jour) -> valeur
+# ---- une fonction par indicateur : elle télécharge l'archive et renvoie (série datée, f(jour) -> valeur connue ce jour-là)
 def f01():
     a, b = (ecb_monthly("IRS", f"M.{k}.L.L40.CI.0000.EUR.N.Z", LAG["F01"]) for k in ("FR", "DE"))
-    return lambda d: round((a.last(d)[0] - b.last(d)[0]) * 100)
+    return a, lambda d: round((a.last(d)[0] - b.last(d)[0]) * 100)
 
 
 def f02():
     a, b = (ecb("YC", f"B.U2.EUR.4F.G_N_A.SV_C_YM.SR_{k}") for k in ("10Y", "2Y"))
-    return lambda d: a.last(d)[0] - b.last(d)[0]
+    return a, lambda d: a.last(d)[0] - b.last(d)[0]
 
 
 def f03():
@@ -95,44 +97,44 @@ def f03():
     def f(d):
         p = s.last(d, 21)
         return statistics.stdev(math.log(y / x) for x, y in zip(p, p[1:])) * math.sqrt(252) * 100
-    return f
+    return s, f
 
 
 def f04():
     cac, *banks = [yahoo(x) for x in ("^FCHI", "BNP.PA", "GLE.PA", "ACA.PA")]
-    return lambda d: statistics.mean(month_perf(b, d) for b in banks) - month_perf(cac, d)
+    return cac, lambda d: statistics.mean(month_perf(b, d) for b in banks) - month_perf(cac, d)
 
 
 def f05():
     t = c.get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id=BAMLHE00EHYIOAS&cosd={FETCH}").text
     s = Series([(day(a), float(b)) for a, b in list(csv.reader(io.StringIO(t)))[1:] if b not in (".", "")], 1)
-    return lambda d: s.last(d)[0]
+    return s, lambda d: s.last(d)[0]
 
 
 def f06():
     e, r = ecb_monthly("FM", "M.U2.EUR.RT.MM.EURIBOR3MD_.HSTA", LAG["F06"]), ecb("EST", "B.EU000A2X2A25.WT")
-    return lambda d: e.last(d)[0] - r.last(d)[0]
+    return r, lambda d: e.last(d)[0] - r.last(d)[0]
 
 
 def f07():
     s = ecb("EXR", "D.CHF.EUR.SP00.A")
-    return lambda d: s.last(d)[0]
+    return s, lambda d: s.last(d)[0]
 
 
 def f08():
     j = c.get("https://api.coingecko.com/api/v3/coins/pax-gold/market_chart?vs_currency=eur&days=365&interval=daily", as_json=True)
     s = Series([(datetime.fromtimestamp(t / 1000, timezone.utc).date(), v) for t, v in j["prices"]])
-    return lambda d: s.last(d)[0]
+    return s, lambda d: s.last(d)[0]
 
 
 def last_yahoo(sym):
     s = yahoo(sym)
-    return lambda d: s.last(d)[0]
+    return s, lambda d: s.last(d)[0]
 
 
 def last_insee(iid, idbank):
     s = insee(idbank, LAG[iid])
-    return lambda d: s.last(d)[0]
+    return s, lambda d: s.last(d)[0]
 
 
 def yoy_insee(iid, idbank):
@@ -141,7 +143,7 @@ def yoy_insee(iid, idbank):
     def f(d):
         p = s.last(d, 13)
         return c.pct(p[-1], p[0])
-    return f
+    return s, f
 
 
 def f14():
@@ -150,7 +152,7 @@ def f14():
     def f(d):
         p = s.last(d, 15)
         return c.pct(sum(p[-3:]), sum(p[:3]))
-    return f
+    return s, f
 
 
 def f16():
@@ -159,7 +161,7 @@ def f16():
     def f(d):
         a, b = s.last(d, 2)
         return c.pct(b, a)
-    return f
+    return s, f
 
 
 def f17():
@@ -173,7 +175,7 @@ def f17():
             except (ValueError, IndexError):
                 continue
     s = Series([p for p in pts if not math.isnan(p[1])], LAG["F17"])
-    return lambda d: s.last(d)[0]
+    return s, lambda d: s.last(d)[0]
 
 
 def n01():
@@ -187,7 +189,7 @@ def n01():
         k = 0 if p[-1][0] is not None else 1
         p = [x[k] for x in p if x[k] is not None]
         return c.pct(p[-1], p[-4])
-    return f
+    return s, f
 
 
 def n02():
@@ -200,7 +202,7 @@ def n02():
     def f(d):
         a, b = s.last(d, 2)
         return c.pct(b, a)
-    return f
+    return s, f
 
 
 _rte = {}
@@ -224,12 +226,12 @@ def n03():
     def f(d):
         t, v = s.upto(d)[-1]
         return c.pct(v, by_day[t - timedelta(days=7)])
-    return f
+    return s, f
 
 
 def n04():
     s = rte("nucleaire")
-    return lambda d: s.last(d)[0]
+    return s, lambda d: s.last(d)[0]
 
 
 def n06():
@@ -238,7 +240,7 @@ def n06():
          if r.get("variable", "total postings") == "total postings"}
     s = Series([(k, c.pct(x, v[k - timedelta(days=364)])) for k, x in v.items() if k - timedelta(days=364) in v],
                (TODAY - max(v)).days)
-    return lambda d: s.last(d)[0]
+    return s, lambda d: s.last(d)[0]
 
 
 def n12():
@@ -248,7 +250,7 @@ def n12():
         return d, sum(x.get("niveauGraviteMax") == "crise" for x in j)
     with ThreadPoolExecutor(3) as p:
         s = Series(list(p.map(crise, [TODAY - timedelta(days=k) for k in range(0, 374, 7)])))
-    return lambda d: s.last(d)[0]
+    return s, lambda d: s.last(d)[0]
 
 
 def n13():
@@ -256,10 +258,12 @@ def n13():
     ev = c.get("https://api.ioda.inetintel.cc.gatech.edu/v2/outages/events?entityType=country&entityCode=FR"
                f"&from={a}&until={b}", as_json=True)["data"]
 
+    s = Series([(FETCH + timedelta(days=k), None) for k in range((TODAY - FETCH).days)])
+
     def f(d):
         end = int(datetime(d.year, d.month, d.day, 23, 59, tzinfo=timezone.utc).timestamp())
         return sum(end - 7 * 86400 < e["start"] <= end for e in ev)  # comme la source : pannes commencées dans la semaine
-    return f
+    return s, f
 
 
 SOURCES = {
@@ -281,9 +285,9 @@ def main():
             return iid, None, str(e)[:120]
     with ThreadPoolExecutor(8) as p:
         got = list(p.map(load, SOURCES))
-    funcs = {i: f for i, f, _ in got if f}
-    for i, f, err in got:
-        if not f:
+    funcs = {i: g[1] for i, g, _ in got if g}
+    for i, g, err in got:
+        if not g:
             print(f"  ABSENT {i} : {err}")
 
     meta = {i["id"]: i for i in c.INDICATORS}
@@ -318,13 +322,26 @@ def main():
             seen[i["id"]] += 1
         points.append([f"{d}T12:00", c.score(items)])
         d += timedelta(days=1)
-    history["_est"] = {"n": len(funcs), "points": points}
+    est = {"n": len(funcs), "_score": [[t[:10], v] for t, v in points]}
+    for iid, g, _ in got:  # archives de chaque indicateur, à leur date de mesure, jusqu'à la première collecte réelle
+        if not g:
+            continue
+        first_i = min((t for t, _ in history.get(iid, [])), default=TODAY.isoformat())[:10]
+        est[iid] = []
+        for known in sorted(set(g[0].days)):
+            measured = known - timedelta(days=g[0].lag)
+            if START <= measured and measured.isoformat() < first_i:
+                try:
+                    est[iid].append([measured.isoformat(), round(g[1](known), 4)])
+                except (LookupError, KeyError, IndexError):
+                    continue
+    print("Archives :", {k: len(v) for k, v in est.items() if k != "n"})
     vals = [v for _, v in points]
     print(f"\n{len(points)} jours, {min(counts)} à {max(counts)} indicateurs, score de {min(vals)} à {max(vals)}")
     print("Jours sans valeur :", {k: len(points) - n for k, n in seen.items() if n < len(points)} or "aucun")
     print("Par mois :", {m: round(statistics.mean(v for t, v in points if t[:7] == m)) for m in sorted({t[:7] for t, _ in points})})
     if "--dry" not in sys.argv:
-        c.HIST_FILE.write_text(json.dumps(history, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        (c.ROOT / "estimation.json").write_text(json.dumps(est, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
 if __name__ == "__main__":

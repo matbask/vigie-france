@@ -62,7 +62,7 @@ h1{font-size:30px;text-transform:uppercase;letter-spacing:.02em}
 .plot svg{display:block;width:100%;height:100%}
 .plot text{fill:var(--ink-2);font-size:12px;font-variant-numeric:tabular-nums}
 .tip{position:absolute;top:0;pointer-events:none;background:var(--ground);border:1px solid var(--line);border-radius:4px;padding:4px 8px;font-size:13px;white-space:nowrap}
-#hNote{font-size:13px;color:var(--ink-2)}
+.note{font-size:13px;color:var(--ink-2)}
 
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600}
@@ -84,7 +84,7 @@ h2{font-size:24px;margin:28px 0 12px}
 .tile .link::after{content:"";position:absolute;inset:0;border-radius:6px} /* toute la tuile ouvre les détails */
 .empty{color:var(--ink-2)}
 
-dialog{width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);padding:22px}
+dialog{width:min(600px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);padding:22px}
 dialog::backdrop{background:rgb(5 10 20 / .6)}
 .d-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
 .d-head h2{margin:0;font-size:26px;line-height:1.1}
@@ -93,8 +93,6 @@ dialog::backdrop{background:rgb(5 10 20 / .6)}
 .bar{position:relative;display:flex;height:8px}
 .bar span{height:100%}
 .bar i{position:absolute;top:-5px;width:4px;height:18px;margin-left:-2px;background:var(--ink);border-radius:2px;box-shadow:0 0 0 2px var(--panel)}
-.spark{display:block;width:100%;height:56px}
-.spark path{fill:none;stroke:var(--st,var(--ink-2));stroke-width:2}
 dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:15px}
 dt{color:var(--ink-2)}
 dd{overflow-wrap:anywhere}
@@ -112,12 +110,7 @@ dd{overflow-wrap:anywhere}
 <div id="notice" role="alert" hidden></div>
 <main id="main" hidden>
   <div class="score" id="score"></div>
-  <section class="hist" aria-label="Évolution du score global">
-    <div class="periods" id="periods" role="group" aria-label="Période"></div>
-    <div class="dates" id="dates" hidden><label>Du<input type="date" id="from"></label><label>au<input type="date" id="to"></label></div>
-    <div class="plot" id="plot" tabindex="0" role="img"></div>
-    <p id="hNote" hidden></p>
-  </section>
+  <section class="hist" id="scoreHist" aria-label="Évolution du score global"></section>
   <div class="chips" id="chips" role="group" aria-label="Filtrer par état"></div>
   <div id="groups"></div>
 </main>
@@ -135,7 +128,7 @@ const $ = id => document.getElementById(id);
 const STATES = {bad:"Alerte", warn:"Divergent", ok:"Normal", na:"Sans donnée"};
 const GROUPS = {fin:"Financier", non:"Non financier"};
 const WEIGHTS = {1:"Faible", 2:"Moyenne", 3:"Majeure"};
-let DATA = null, HIST = {}, filter = "all";
+let DATA = null, HIST = {}, EST = {}, drawScore = null, filter = "all";
 
 /* ---------- formatage ---------- */
 const nf = (v,d) => new Intl.NumberFormat("fr-FR",{minimumFractionDigits:d,maximumFractionDigits:d}).format(v);
@@ -178,7 +171,7 @@ function details(i){
   return `<div data-state="${i.state}">${valueHTML(w)}<span class="state">${w.state}</span></div>
     ${bar(i)}
     <p>${esc(i.desc)}</p>
-    ${spark(HIST[i.id])}
+    <section id="dHist" aria-label="Évolution"></section>
     ${rows([["Mesure", esc(i.name)], ["Complément", esc(i.extra)], ["Divergent", w.warn], ["Alerte", w.bad], ["Importance", WEIGHTS[i.w]],
       ["Date", fmtDate(i.d)], ["Fréquence", esc(i.freq)], ["Source", `<a href="${esc(i.src)}" target="_blank" rel="noopener">${esc(i.srcName)}</a>`], ["Connexion", w.source]])}`;
 }
@@ -189,13 +182,6 @@ function bar(i){
   const a = pct(Math.min(i.warn,i.bad)), b = pct(Math.max(i.warn,i.bad));
   const z = i.dir === "up" ? ["ok","warn","bad"] : ["bad","warn","ok"];
   return `<div class="bar" aria-hidden="true">${[a, b-a, 100-b].map((x,k) => `<span style="width:${x}%;background:var(--${z[k]})"></span>`).join("")}${i.v == null ? "" : `<i style="left:${pct(i.v)}%"></i>`}</div>`;
-}
-function spark(points){
-  const p = (points || []).filter(x => x[1] != null).slice(-168);
-  if (p.length < 2) return "";
-  const v = p.map(x => x[1]), lo = Math.min(...v), span = Math.max(...v) - lo;
-  const y = x => span ? 52 - (x-lo)/span*48 : 28;
-  return `<svg class="spark" viewBox="0 0 300 56" preserveAspectRatio="none" role="img" aria-label="Historique"><path vector-effect="non-scaling-stroke" d="${v.map((x,k) => (k ? "L" : "M") + (k*300/(v.length-1)).toFixed(1) + " " + y(x).toFixed(1)).join("")}"/></svg>`;
 }
 
 /* ---------- score ---------- */
@@ -221,72 +207,124 @@ function scoreDetails(){
     ${m && repo ? `<p><a href="https://github.com/${m[1]}/${repo}/actions/workflows/collect.yml" target="_blank" rel="noopener">Lancer une collecte</a></p>` : ""}`;
 }
 
-/* ---------- évolution du score ---------- */
+/* ---------- évolution : un seul graphique, pour le score et pour chaque indicateur ---------- */
 const DAY = 864e5, PERIODS = [[1,"1 mois"],[2,"2 mois"],[6,"6 mois"],[12,"1 an"],[0,"Personnalisé"]];
-let period = 1, plot = null;
 const localDay = t => { const d = new Date(t); return new Date(t - d.getTimezoneOffset()*6e4).toISOString().slice(0,10); };
 const dateFmt = o => { const f = new Intl.DateTimeFormat("fr-FR", o); return t => f.format(t); };
-function range(){
-  const now = Date.now();
-  if (period){
-    const d = new Date(now), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() - period);
-    d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth()+1, 0).getDate())); return [+d, now];
+const stateOf = (i,v) => i.dir === "up" ? (v >= i.bad ? "bad" : v >= i.warn ? "warn" : "ok") : (v <= i.bad ? "bad" : v <= i.warn ? "warn" : "ok");
+
+const SCORE_CHART = {
+  id: "_score", period: 1, gap: 2, join: false, // un trou de plus de 2 jours sans collecte interrompt la ligne
+  zones: [[0,"ok"],[25,"warn"],[45,"bad"]], domain: () => [0,100], ticks: () => [0,25,45,65,100],
+  format: v => nf(v, Number.isInteger(v) ? 0 : 1), label: v => verdict(v)[0], past: "estimé",
+  note: () => `Pointillés : estimation sur ${EST.n} indicateurs.`,
+};
+function indicatorChart(i){
+  const lo = Math.min(i.warn,i.bad), hi = Math.max(i.warn,i.bad), up = i.dir === "up";
+  return {
+    id: i.id, period: 12, gap: 45, join: true, // séries mensuelles comprises ; les archives rejoignent les collectes
+    zones: [[-Infinity, up ? "ok" : "bad"],[lo,"warn"],[hi, up ? "bad" : "ok"]],
+    domain(vals){ const a = Math.min(...vals), b = Math.max(...vals), pad = (b-a)*.1 || Math.abs(a)*.05 || 1; return [a >= 0 ? Math.max(0, a-pad) : a-pad, b+pad]; },
+    ticks([a,b]){ // 3 à 5 repères ronds
+      const raw = (b-a)/4, p = 10**Math.floor(Math.log10(raw)), step = [1,2,2.5,5,10].map(k => k*p).find(s => s >= raw), out = [];
+      for (let v = Math.ceil(a/step)*step; v <= b + step*1e-6; v += step) out.push(+v.toPrecision(12));
+      return out;
+    },
+    format: v => (i.sg && v > 0 ? "+" : "") + nf(v, i.dec) + (i.unit ? " " + i.unit : ""), label: v => STATES[stateOf(i,v)], past: "archive",
+    note: () => "Pointillés : archives de la source.",
+  };
+}
+
+function chart(root, o){
+  let period = o.period, plot = null, width = 0;
+  root.innerHTML = `<div class="periods" role="group" aria-label="Période">${PERIODS.map(([m,l]) => `<button type="button" data-p="${m}">${l}</button>`).join("")}</div>
+    <div class="dates" hidden><label>Du<input type="date" class="from"></label><label>au<input type="date" class="to"></label></div>
+    <div class="plot" tabindex="0" role="img"></div><p class="note" hidden></p>`;
+  const q = s => root.querySelector(s), box = q(".plot"), from = q(".from"), to = q(".to");
+
+  function range(){
+    const now = Date.now();
+    if (period){
+      const d = new Date(now), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() - period);
+      d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth()+1, 0).getDate())); return [+d, now];
+    }
+    const [a,b] = [from.value, to.value].sort(); // dates inversées : remises dans l'ordre
+    return a ? [+new Date(a+"T00:00"), Math.min(now, +new Date(b+"T23:59:59"))] : null;
   }
-  const [a,b] = [$("from").value, $("to").value].sort(); // dates inversées : remises dans l'ordre
-  return a ? [+new Date(a+"T00:00"), Math.min(now, +new Date(b+"T23:59:59"))] : null;
-}
-function scorePoints(a, b){
-  const read = (l,est) => (l || []).filter(x => x[1] != null).map(x => [+new Date(x[0]+"Z"), x[1], est]);
-  const p = [...read(HIST._est?.points, true), ...read(HIST._score, false)].filter(x => x[0] >= a && x[0] <= b); // estimation, puis réel
-  if (b - a <= 63*DAY) return p;
-  const days = new Map(); // au-delà de 2 mois : une moyenne par jour
-  p.forEach(x => { const k = localDay(x[0]); days.has(k) ? days.get(k).push(x) : days.set(k, [x]); });
-  const mean = (l,k) => l.reduce((s,x) => s + x[k], 0) / l.length;
-  return [...days.values()].map(l => [mean(l,0), mean(l,1), l[0][2]]);
-}
-const fmtScore = v => nf(v, Number.isInteger(v) ? 0 : 1);
-function drawHistory(){
-  $("periods").innerHTML = PERIODS.map(([m,l]) => `<button type="button" data-p="${m}" aria-pressed="${m === period}">${l}</button>`).join("");
-  $("dates").hidden = !!period;
-  const box = $("plot"), r = range(), W = box.clientWidth, H = 190, L = 34, R = 10, T = 8, B = 24;
-  plot = null; box.innerHTML = ""; $("hNote").hidden = true;
-  const note = t => { $("hNote").textContent = t; $("hNote").hidden = false; };
-  if (!r || r[1] <= r[0]) { box.setAttribute("aria-label", "Aucune donnée"); return note(r ? "Aucune donnée sur cette période." : "Choisissez deux dates."); }
-  if (!W) return;
-  const [a,b] = r, pts = scorePoints(a, b), long = b - a > 200*DAY, short = b - a <= 2*DAY;
-  const x = t => L + (t-a)/(b-a)*(W-L-R), y = v => T + (100-v)/100*(H-T-B);
-  const zones = [[0,25,"ok"],[25,45,"warn"],[45,100,"bad"]].map(([lo,hi,c]) => `<rect x="${L-5}" y="${y(hi)+1}" width="3" height="${y(lo)-y(hi)-2}" fill="var(--${c})"/>`).join("");
-  const grid = [0,25,45,65,100].map(v => `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-10}" y="${y(v)+4}" text-anchor="end">${v}</text>`).join("");
-  const n = W < 480 ? 2 : 4, tick = dateFmt(short ? {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"} : long ? {month:"short",year:"numeric"} : {day:"numeric",month:"short"});
-  const ticks = Array.from({length:n+1}, (_,k) => `<text x="${L+(W-L-R)*k/n}" y="${H-4}" text-anchor="${k === 0 ? "start" : k === n ? "end" : "middle"}">${tick(a+(b-a)*k/n)}</text>`).join("");
-  // un trou de plus de 2 jours sans collecte interrompt la ligne
-  const line = est => pts.filter(p => p[2] === est).map(([t,v],k,l) => { const on = k && t - l[k-1][0] <= 2*DAY; return `${on ? "L" : "M"}${x(t).toFixed(1)} ${y(v).toFixed(1)}${on ? "" : "h0"}`; }).join("");
-  const last = pts.at(-1);
-  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${grid}${zones}${ticks}<path d="${line(true)}" fill="none" stroke="var(--ink-2)" stroke-width="2" stroke-linejoin="round" stroke-dasharray="4 3"/><path d="${line(false)}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-    <g id="cursor">${last ? `<line y1="${T}" y2="${H-B}" stroke="var(--ink-2)" hidden/><circle r="4" fill="var(--accent)" stroke="var(--panel)" stroke-width="2" cx="${x(last[0])}" cy="${y(last[1])}"/>` : ""}</g></svg><div class="tip" hidden></div>`;
-  const values = pts.map(p => p[1]);
-  box.setAttribute("aria-label", last ? `Score du ${dateFmt({dateStyle:"long"})(a)} au ${dateFmt({dateStyle:"long"})(b)} : minimum ${fmtScore(Math.min(...values))}, maximum ${fmtScore(Math.max(...values))}, dernier ${fmtScore(last[1])}` : "Aucune donnée");
-  if (!last) return note("Aucune donnée sur cette période.");
-  const first = +new Date((HIST._est?.points[0] || HIST._score[0])[0]+"Z");
-  if (pts[0][2]) note(`Pointillés : estimation sur ${HIST._est.n} indicateurs.`);
-  else if (first > a + DAY) note(`Historique disponible depuis le ${dateFmt({dateStyle:"short"})(first)}.`);
-  plot = {pts, x, y, W, daily: b - a > 63*DAY, at: null};
-}
-function cursor(k){
-  if (!plot) return;
-  const box = $("plot"), on = k != null, [t,v,est] = plot.pts[on ? k : plot.pts.length-1], line = box.querySelector("#cursor line"), dot = box.querySelector("#cursor circle"), tip = box.querySelector(".tip");
-  plot.at = on ? k : null; line.toggleAttribute("hidden", !on); tip.hidden = !on;
-  line.setAttribute("x1", plot.x(t)); line.setAttribute("x2", plot.x(t)); dot.setAttribute("cx", plot.x(t)); dot.setAttribute("cy", plot.y(v));
-  if (!on) return;
-  tip.innerHTML = `<b>${fmtScore(v)}</b> ${verdict(v)[0]}${est ? " (estimé)" : ""}<br>${dateFmt(plot.daily ? {dateStyle:"medium"} : {dateStyle:"short",timeStyle:"short"})(t)}`;
-  const w = tip.offsetWidth, px = plot.x(t); tip.style.left = (px + 12 + w > plot.W ? px - 12 - w : px + 12) + "px";
-}
-function setPeriod(m){
-  if (!m && !$("from").value){ // point de départ : la période affichée juste avant
-    const [a,b] = range(); $("from").value = localDay(a); $("to").value = localDay(b);
+  // archives, puis collectes réelles ; une date sans heure est placée à midi, un mois en cours (daté de sa fin) à maintenant
+  const read = (l,past) => (l || []).filter(x => x[1] != null).map(x => [Math.min(Date.now() - 6e4, +new Date(x[0].length > 10 ? x[0]+"Z" : x[0]+"T12:00Z")), x[1], past]);
+  const all = () => [...read(EST[o.id], true), ...read(HIST[o.id], false)];
+  function points(a, b){
+    const p = all().filter(x => x[0] >= a && x[0] <= b);
+    if (b - a <= 63*DAY) return p;
+    const days = new Map(); // au-delà de 2 mois : une moyenne par jour
+    p.forEach(x => { const k = localDay(x[0]); days.has(k) ? days.get(k).push(x) : days.set(k, [x]); });
+    const mean = (l,k) => l.reduce((s,x) => s + x[k], 0) / l.length;
+    return [...days.values()].map(l => [mean(l,0), mean(l,1), l[0][2]]);
   }
-  $("from").max = $("to").max = localDay(Date.now());
-  period = m; drawHistory(); $("periods").querySelector(`[data-p="${m}"]`).focus();
+  function note(t){ q(".note").textContent = t; q(".note").hidden = !t; }
+
+  function draw(){
+    root.querySelectorAll("[data-p]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.p === period));
+    q(".dates").hidden = !!period;
+    box.hidden = false; const r = range(), W = width = box.clientWidth, H = 190, R = 10, T = 8, B = 24;
+    plot = null; box.innerHTML = ""; note("");
+    if (!W) return;
+    const pts = r && r[1] > r[0] ? points(...r) : [];
+    if (!pts.length){ box.hidden = true; box.setAttribute("aria-label", "Aucune donnée"); const end = all().at(-1);
+      return note(!r ? "Choisissez deux dates." : "Aucune donnée sur cette période." + (end ? ` Dernière mesure : ${dateFmt({dateStyle:"short"})(end[0])}.` : "")); }
+    const [a,b] = r, vals = pts.map(p => p[1]), dom = o.domain(vals), [lo,hi] = dom, marks = o.ticks(dom);
+    const dec = Math.max(...marks.map(v => (String(v).split(".")[1] || "").length)), names = marks.map(v => nf(v, dec));
+    const L = 14 + Math.max(...names.map(s => s.length))*6.6;
+    const x = t => L + (t-a)/(b-a)*(W-L-R), y = v => T + (hi-v)/(hi-lo)*(H-T-B);
+    const zones = o.zones.map(([z,c],k) => { // bande de couleur à gauche : normal, divergent, alerte
+      const z0 = Math.max(lo, z), z1 = Math.min(hi, o.zones[k+1]?.[0] ?? Infinity), h = y(z0) - y(z1) - 2;
+      return h > 0 ? `<rect x="${L-5}" y="${y(z1)+1}" width="3" height="${h}" fill="var(--${c})"/>` : ""; }).join("");
+    const grid = marks.map((v,k) => `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-10}" y="${y(v)+4}" text-anchor="end">${names[k]}</text>`).join("");
+    const n = W < 480 ? 2 : 4, tick = dateFmt(b-a <= 2*DAY ? {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"} : b-a > 200*DAY ? {month:"short",year:"numeric"} : {day:"numeric",month:"short"});
+    const dates = Array.from({length:n+1}, (_,k) => `<text x="${L+(W-L-R)*k/n}" y="${H-4}" text-anchor="${k === 0 ? "start" : k === n ? "end" : "middle"}">${tick(a+(b-a)*k/n)}</text>`).join("");
+    const past = pts.filter(p => p[2]), real = pts.filter(p => !p[2]);
+    if (o.join && past.length && real.length) past.push(real[0]);
+    const line = l => l.map(([t,v],k) => { const on = k && t - l[k-1][0] <= o.gap*DAY; return `${on ? "L" : "M"}${x(t).toFixed(1)} ${y(v).toFixed(1)}${on ? "" : "h0"}`; }).join("");
+    const last = pts.at(-1);
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${grid}${zones}${dates}<path d="${line(past)}" fill="none" stroke="var(--ink-2)" stroke-width="2" stroke-linejoin="round" stroke-dasharray="4 3"/><path d="${line(real)}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+      <line class="cur" y1="${T}" y2="${H-B}" stroke="var(--ink-2)" hidden/><circle r="4" fill="${last[2] ? "var(--ink-2)" : "var(--accent)"}" stroke="var(--panel)" stroke-width="2" cx="${x(last[0])}" cy="${y(last[1])}"/></svg><div class="tip" hidden></div>`;
+    const full = dateFmt({dateStyle:"long"});
+    box.setAttribute("aria-label", `Du ${full(a)} au ${full(b)} : minimum ${o.format(Math.min(...vals))}, maximum ${o.format(Math.max(...vals))}, dernier ${o.format(last[1])}`);
+    const first = all()[0][0];
+    note(past.length ? o.note() : first > a + DAY ? `Historique disponible depuis le ${dateFmt({dateStyle:"short"})(first)}.` : "");
+    plot = {pts, x, y, W, daily: b-a > 63*DAY, at: null};
+  }
+  function cursor(k){
+    if (!plot) return;
+    const on = k != null, [t,v,past] = plot.pts[on ? k : plot.pts.length-1], line = q(".cur"), dot = q("circle"), tip = q(".tip"), px = plot.x(t);
+    plot.at = on ? k : null; line.toggleAttribute("hidden", !on); tip.hidden = !on;
+    line.setAttribute("x1", px); line.setAttribute("x2", px); dot.setAttribute("cx", px); dot.setAttribute("cy", plot.y(v)); dot.setAttribute("fill", past ? "var(--ink-2)" : "var(--accent)");
+    if (!on) return;
+    tip.innerHTML = `<b>${esc(o.format(v))}</b> ${o.label(v)}${past ? ` (${o.past})` : ""}<br>${dateFmt(plot.daily || past ? {dateStyle:"medium"} : {dateStyle:"short",timeStyle:"short"})(t)}`;
+    const w = tip.offsetWidth; tip.style.left = Math.max(0, px + 12 + w > plot.W ? px - 12 - w : px + 12) + "px";
+  }
+
+  root.addEventListener("click", e => {
+    const b = e.target.closest("[data-p]"); if (!b) return;
+    e.stopPropagation();
+    if (b.dataset.p === "0" && !from.value) [from.value, to.value] = range().map(localDay); // départ : la période affichée juste avant
+    from.max = to.max = localDay(Date.now());
+    period = +b.dataset.p; draw();
+  });
+  q(".dates").addEventListener("change", draw);
+  box.addEventListener("pointermove", e => {
+    if (!plot) return;
+    const px = e.clientX - box.getBoundingClientRect().left; let k = 0;
+    plot.pts.forEach((p,j) => { if (Math.abs(plot.x(p[0])-px) < Math.abs(plot.x(plot.pts[k][0])-px)) k = j; }); cursor(k);
+  });
+  ["pointerleave","blur"].forEach(n => box.addEventListener(n, () => cursor(null)));
+  box.addEventListener("keydown", e => {
+    const step = {ArrowLeft:-1, ArrowRight:1}[e.key]; if (!step || !plot) return;
+    e.preventDefault(); cursor(Math.max(0, Math.min(plot.pts.length-1, (plot.at ?? plot.pts.length-1) + (plot.at == null ? 0 : step))));
+  });
+  new ResizeObserver(() => { if (box.clientWidth && box.clientWidth !== width) draw(); }).observe(root);
+  return draw;
 }
 
 /* ---------- affichage ---------- */
@@ -302,13 +340,14 @@ function render(){
   }).join("") || `<p class="empty" style="margin-top:28px">Aucun indicateur.</p>`;
   $("age").textContent = ago(DATA.generated);
   $("main").hidden = false;
-  drawHistory();
+  if (drawScore) drawScore(); else { drawScore = chart($("scoreHist"), SCORE_CHART); drawScore(); }
 }
 function open(id){
   const i = DATA.indicators.find(x => x.id === id);
   $("dTitle").textContent = i ? view(i).title : "Score global";
   $("dBody").innerHTML = i ? details(i) : scoreDetails();
   $("dlg").showModal(); $("dlg").scrollTop = 0;
+  if (i) chart($("dHist"), indicatorChart(i))(); // après l'ouverture : le graphique a besoin de sa largeur
 }
 function notice(text){ $("notice").textContent = text; $("notice").hidden = !text; }
 
@@ -317,11 +356,12 @@ async function load(){
   const btn = $("refresh"); btn.disabled = true; btn.classList.add("busy");
   try{
     const bust = "?t=" + Date.now();
-    const [d, h] = await Promise.all([
+    const json = name => fetch(name+bust).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+    const [d, h, e] = await Promise.all([
       fetch("data.json"+bust).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }),
-      fetch("history.json"+bust).then(r => r.ok ? r.json() : {}).catch(() => ({}))
+      json("history.json"), json("estimation.json")
     ]);
-    DATA = d; HIST = h; render();
+    DATA = d; HIST = h; EST = e; render();
     notice(Date.now() - new Date(d.generated) > 3*3.6e6 ? "Données de plus de 3 heures : la collecte automatique semble arrêtée." : "");
   }catch(e){
     notice(location.protocol === "file:" ? "Ouvrez cette page via un serveur web (voir le README)." : `Données indisponibles (${e.message}).`);
@@ -341,19 +381,6 @@ $("main").addEventListener("click", e => {
   if (!b.dataset.f) return;
   filter = b.dataset.f; render(); $("chips").querySelector(`[data-f="${filter}"]`).focus();
 });
-$("periods").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setPeriod(+b.dataset.p); });
-$("dates").addEventListener("change", drawHistory);
-$("plot").addEventListener("pointermove", e => {
-  if (!plot) return;
-  const px = e.clientX - $("plot").getBoundingClientRect().left; let k = 0;
-  plot.pts.forEach((p,j) => { if (Math.abs(plot.x(p[0])-px) < Math.abs(plot.x(plot.pts[k][0])-px)) k = j; }); cursor(k);
-});
-["pointerleave","blur"].forEach(n => $("plot").addEventListener(n, () => cursor(null)));
-$("plot").addEventListener("keydown", e => {
-  const step = {ArrowLeft:-1, ArrowRight:1}[e.key]; if (!step || !plot) return;
-  e.preventDefault(); cursor(Math.max(0, Math.min(plot.pts.length-1, (plot.at ?? plot.pts.length-1) + (plot.at == null ? 0 : step))));
-});
-let lastW = 0; new ResizeObserver(() => { const w = $("plot").clientWidth; if (DATA && w !== lastW){ lastW = w; drawHistory(); } }).observe($("plot"));
 load();
 setInterval(load, 10*60*1000); // recharge toutes les 10 minutes
 })();
