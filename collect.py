@@ -32,6 +32,7 @@ ROOT = Path(__file__).resolve().parent
 DATA_FILE = ROOT / "data.json"
 HIST_FILE = ROOT / "history.json"
 HIST_MAX = 400  # points conservés par indicateur
+SCORE_FULL_DAYS = 63  # score : toutes les collectes sur cette durée, puis une moyenne par jour, sans limite
 
 UA = {"User-Agent": "Mozilla/5.0 (VigieFrance; +https://github.com) Python-requests"}
 NOW = datetime.now(timezone.utc)
@@ -561,6 +562,17 @@ def score(items):
     return round(sum(POINTS[i["state"]] * i["w"] for i in items if i["state"] != "na") / sw)
 
 
+def compact_score(points):
+    """Historique du score : remplace les jours anciens par leur moyenne, pour garder des années sans grossir."""
+    limit = (NOW - timedelta(days=SCORE_FULL_DAYS)).date().isoformat()
+    days = {}
+    for t, v in points:
+        if t[:10] < limit and v is not None:
+            days.setdefault(t[:10], []).append(v)
+    return ([[f"{d}T12:00", round(statistics.mean(v), 1)] for d, v in sorted(days.items())]
+            + [p for p in points if p[0][:10] >= limit])
+
+
 def load(path, default):
     try:
         return json.loads(path.read_text(encoding="utf-8"))
@@ -616,7 +628,7 @@ def main(only=None):
     glob = score(out)
     gh = history.setdefault("_score", [])
     gh.append([NOW.isoformat()[:16], glob])
-    history["_score"] = gh[-HIST_MAX:]
+    history["_score"] = compact_score(gh)
 
     data = {
         "generated": NOW.isoformat(),
