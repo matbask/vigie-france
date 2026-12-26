@@ -47,7 +47,9 @@ h1{font-size:30px;text-transform:uppercase;letter-spacing:.02em}
 #notice{border:1px solid var(--warn);border-radius:6px;padding:10px 14px;margin-bottom:16px}
 
 .score{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding-bottom:20px}
-.score .num{font-size:88px;color:var(--st)}
+.gauge{width:min(260px,58vw);flex:none}
+.gauge text{fill:var(--ink-2);font-size:14px}
+.gauge .num{fill:var(--ink);font-size:50px}
 .score .verdict{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.1;color:var(--st)}
 
 .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -180,6 +182,14 @@ function spark(points){
 function verdict(s){
   return s == null ? ["–","na"] : s < 25 ? ["Calme","ok"] : s < 45 ? ["Vigilance","warn"] : s < 65 ? ["Tension","bad"] : ["Crise probable","bad"];
 }
+function gauge(s){
+  const at = (p,r) => { const a = Math.PI*(1-p/100); return `${(140+r*Math.cos(a)).toFixed(1)} ${(130-r*Math.sin(a)).toFixed(1)}`; };
+  const arcs = [[0,25,"ok"],[25,45,"warn"],[45,65,"bad",.7],[65,100,"bad"]].map(([a,b,c,o=1]) =>
+    `<path d="M${at(a+.6,110)}A110 110 0 0 1 ${at(b-.6,110)}" fill="none" stroke="var(--${c})" stroke-width="22" opacity="${o}"/>`).join("");
+  const needle = s == null ? "" : `<path d="M140 130L${at(s,92)}" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/>`;
+  return `<svg class="gauge" viewBox="0 0 280 190" role="img" aria-label="Score global : ${s ?? "–"} sur 100">${arcs}${needle}<circle cx="140" cy="130" r="8" fill="var(--ink)"/>
+    <text x="30" y="150" text-anchor="middle">0</text><text x="250" y="150" text-anchor="middle">100</text><text class="num" x="140" y="186" text-anchor="middle">${s ?? "–"}</text></svg>`;
+}
 function scoreDetails(){
   const s = DATA.score, n = DATA.indicators.length, of100 = x => x == null ? "–" : `${x} / 100`;
   const m = location.hostname.match(/^([^.]+)\.github\.io$/), repo = location.pathname.split("/").filter(Boolean)[0];
@@ -196,7 +206,7 @@ function scoreDetails(){
 function render(){
   const [label, st] = verdict(DATA.score.global);
   $("score").dataset.state = st;
-  $("score").innerHTML = `<span class="num">${DATA.score.global ?? "–"}</span><div><p class="verdict">${label}</p><button class="link" type="button" data-id="_score" aria-label="Détails du score">Détails</button></div>`;
+  $("score").innerHTML = `${gauge(DATA.score.global)}<div><p class="verdict">${label}</p><button class="link" type="button" data-id="_score" aria-label="Détails du score">Détails</button></div>`;
   $("chips").innerHTML = [["all","Tous",DATA.indicators.length], ...Object.keys(STATES).map(k => [k, STATES[k], DATA.counts[k]])]
     .map(([k,l,n]) => `<button class="chip" type="button" data-f="${k}" data-state="${k}" aria-pressed="${k === filter}">${l}<b>${n}</b></button>`).join("");
   $("groups").innerHTML = Object.keys(GROUPS).map(g => {
