@@ -39,6 +39,10 @@ python -m http.server          # puis ouvrir http://localhost:8000
 
 Ajoutez `--debug` pour afficher le détail des erreurs.
 
+## Historique estimé
+
+`reconstituer.py` a servi une fois, à la mise en ligne, à estimer le score des 12 mois précédents à partir des archives de 26 sources. Le résultat est rangé à part dans `history.json` (clé `_est`) et s'affiche en pointillés. Il ne se mélange jamais aux collectes réelles. F11, F12, N05 et N11 en sont absents, faute d'archives utilisables. Les délais de publication sont approchés et les chiffres sont ceux d'aujourd'hui, révisions comprises.
+
 ## Les 30 indicateurs
 
 **Type de connexion** : API = interface de programmation (*API*) ; fichier = fichier téléchargé et lu automatiquement (*flat file*).

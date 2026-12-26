@@ -236,12 +236,13 @@ function range(){
   return a ? [+new Date(a+"T00:00"), Math.min(now, +new Date(b+"T23:59:59"))] : null;
 }
 function scorePoints(a, b){
-  const p = (HIST._score || []).filter(x => x[1] != null).map(x => [+new Date(x[0]+"Z"), x[1]]).filter(x => x[0] >= a && x[0] <= b);
+  const read = (l,est) => (l || []).filter(x => x[1] != null).map(x => [+new Date(x[0]+"Z"), x[1], est]);
+  const p = [...read(HIST._est?.points, true), ...read(HIST._score, false)].filter(x => x[0] >= a && x[0] <= b); // estimation, puis réel
   if (b - a <= 63*DAY) return p;
   const days = new Map(); // au-delà de 2 mois : une moyenne par jour
-  p.forEach(([t,v]) => { const k = localDay(t); days.has(k) ? days.get(k).push([t,v]) : days.set(k, [[t,v]]); });
+  p.forEach(x => { const k = localDay(x[0]); days.has(k) ? days.get(k).push(x) : days.set(k, [x]); });
   const mean = (l,k) => l.reduce((s,x) => s + x[k], 0) / l.length;
-  return [...days.values()].map(l => [mean(l,0), mean(l,1)]);
+  return [...days.values()].map(l => [mean(l,0), mean(l,1), l[0][2]]);
 }
 const fmtScore = v => nf(v, Number.isInteger(v) ? 0 : 1);
 function drawHistory(){
@@ -259,24 +260,25 @@ function drawHistory(){
   const n = W < 480 ? 2 : 4, tick = dateFmt(short ? {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"} : long ? {month:"short",year:"numeric"} : {day:"numeric",month:"short"});
   const ticks = Array.from({length:n+1}, (_,k) => `<text x="${L+(W-L-R)*k/n}" y="${H-4}" text-anchor="${k === 0 ? "start" : k === n ? "end" : "middle"}">${tick(a+(b-a)*k/n)}</text>`).join("");
   // un trou de plus de 2 jours sans collecte interrompt la ligne
-  const line = pts.map(([t,v],k) => (k && t - pts[k-1][0] <= 2*DAY ? "L" : "M") + `${x(t).toFixed(1)} ${y(v).toFixed(1)}` + (k && t - pts[k-1][0] <= 2*DAY ? "" : "h0")).join("");
+  const line = est => pts.filter(p => p[2] === est).map(([t,v],k,l) => { const on = k && t - l[k-1][0] <= 2*DAY; return `${on ? "L" : "M"}${x(t).toFixed(1)} ${y(v).toFixed(1)}${on ? "" : "h0"}`; }).join("");
   const last = pts.at(-1);
-  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${grid}${zones}${ticks}<path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${grid}${zones}${ticks}<path d="${line(true)}" fill="none" stroke="var(--ink-2)" stroke-width="2" stroke-linejoin="round" stroke-dasharray="4 3"/><path d="${line(false)}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
     <g id="cursor">${last ? `<line y1="${T}" y2="${H-B}" stroke="var(--ink-2)" hidden/><circle r="4" fill="var(--accent)" stroke="var(--panel)" stroke-width="2" cx="${x(last[0])}" cy="${y(last[1])}"/>` : ""}</g></svg><div class="tip" hidden></div>`;
   const values = pts.map(p => p[1]);
   box.setAttribute("aria-label", last ? `Score du ${dateFmt({dateStyle:"long"})(a)} au ${dateFmt({dateStyle:"long"})(b)} : minimum ${fmtScore(Math.min(...values))}, maximum ${fmtScore(Math.max(...values))}, dernier ${fmtScore(last[1])}` : "Aucune donnée");
   if (!last) return note("Aucune donnée sur cette période.");
-  const first = +new Date(HIST._score[0][0]+"Z");
-  if (first > a + DAY) note(`Historique disponible depuis le ${dateFmt({dateStyle:"short"})(first)}.`);
+  const first = +new Date((HIST._est?.points[0] || HIST._score[0])[0]+"Z");
+  if (pts[0][2]) note(`Pointillés : estimation sur ${HIST._est.n} indicateurs.`);
+  else if (first > a + DAY) note(`Historique disponible depuis le ${dateFmt({dateStyle:"short"})(first)}.`);
   plot = {pts, x, y, W, daily: b - a > 63*DAY, at: null};
 }
 function cursor(k){
   if (!plot) return;
-  const box = $("plot"), on = k != null, [t,v] = plot.pts[on ? k : plot.pts.length-1], line = box.querySelector("#cursor line"), dot = box.querySelector("#cursor circle"), tip = box.querySelector(".tip");
+  const box = $("plot"), on = k != null, [t,v,est] = plot.pts[on ? k : plot.pts.length-1], line = box.querySelector("#cursor line"), dot = box.querySelector("#cursor circle"), tip = box.querySelector(".tip");
   plot.at = on ? k : null; line.toggleAttribute("hidden", !on); tip.hidden = !on;
   line.setAttribute("x1", plot.x(t)); line.setAttribute("x2", plot.x(t)); dot.setAttribute("cx", plot.x(t)); dot.setAttribute("cy", plot.y(v));
   if (!on) return;
-  tip.innerHTML = `<b>${fmtScore(v)}</b> ${verdict(v)[0]}<br>${dateFmt(plot.daily ? {dateStyle:"medium"} : {dateStyle:"short",timeStyle:"short"})(t)}`;
+  tip.innerHTML = `<b>${fmtScore(v)}</b> ${verdict(v)[0]}${est ? " (estimé)" : ""}<br>${dateFmt(plot.daily ? {dateStyle:"medium"} : {dateStyle:"short",timeStyle:"short"})(t)}`;
   const w = tip.offsetWidth, px = plot.x(t); tip.style.left = (px + 12 + w > plot.W ? px - 12 - w : px + 12) + "px";
 }
 function setPeriod(m){
