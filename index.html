@@ -251,13 +251,14 @@ function method(){
     <h3>La fraîcheur</h3>
     <p>Chaque carte affiche l'âge de sa mesure. Une mesure trop ancienne est marquée « Périmé » et sort du score : après 2 jours pour le temps réel, 7 pour le quotidien, 35 pour l'hebdomadaire et 100 pour le mensuel (45 pour les offres d'emploi).</p>
     <h3>Les limites</h3>
-    <p>Le score signale une montée du risque, pas une date de crise. Avant le ${firstReal()}, il est estimé à partir des archives de ${EST.n} indicateurs. Ce n'est pas un conseil en investissement.</p>
+    <p>Le score signale une montée du risque, pas une date de crise. Avant le ${firstReal()}, il est estimé à partir d'archives : ${EST._score?.[0][2]} indicateurs en 2000, ${EST.n} fin 2026. Plus on remonte, moins il est comparable. Les seuils sont ceux d'aujourd'hui, sans correction de l'inflation. Ce n'est pas un conseil en investissement.</p>
     <h3>Les ${DATA.indicators.length} indicateurs</h3>
     <ul class="sources">${DATA.indicators.map(i => { const w = view(i); return `<li>${esc(w.title)}<span>Divergent : ${w.warn}. Alerte : ${w.bad}.</span><span>${esc(i.freq)}. Source : <a href="${esc(i.src)}" target="_blank" rel="noopener">${esc(i.srcName)}</a></span></li>`; }).join("")}</ul>`;
 }
 
 /* ---------- évolution : un seul graphique, pour le score et pour chaque indicateur ---------- */
-const DAY = 864e5, PERIODS = [[1,"1 mois"],[2,"2 mois"],[6,"6 mois"],[12,"1 an"],[0,"Personnalisé"]];
+const DAY = 864e5, ALL = 9999, ORIGIN = "2000-01-01", PERIODS = [[1,"1 mois"],[2,"2 mois"],[6,"6 mois"],[12,"1 an"],[120,"10 ans"],[240,"20 ans"],[ALL,"Tout"],[0,"Personnalisé"]];
+const LONG = 3*366*DAY;
 const localDay = t => { const d = new Date(t); return new Date(t - d.getTimezoneOffset()*6e4).toISOString().slice(0,10); };
 const dateFmt = o => { const f = new Intl.DateTimeFormat("fr-FR", o); return t => f.format(t); };
 const stateOf = (i,v) => i.dir === "up" ? (v >= i.bad ? "bad" : v >= i.warn ? "warn" : "ok") : (v <= i.bad ? "bad" : v <= i.warn ? "warn" : "ok");
@@ -265,15 +266,15 @@ const stateOf = (i,v) => i.dir === "up" ? (v >= i.bad ? "bad" : v >= i.warn ? "w
 const firstReal = () => dateFmt({dateStyle:"short"})(+new Date(HIST._score[0][0]+"Z")); // première collecte réelle
 
 const SCORE_CHART = {
-  id: "_score", period: 1, gap: 2, join: false, // un trou de plus de 2 jours sans collecte interrompt la ligne
+  id: "_score", period: ALL, gap: 2, join: false, // un trou de plus de 2 jours sans collecte interrompt la ligne
   zones: [[0,"ok"],[25,"warn"],[45,"bad"]], domain: () => [0,100], ticks: () => [0,25,45,65,100],
   format: v => nf(v, Number.isInteger(v) ? 0 : 1), label: v => verdict(v)[0], state: v => verdict(v)[1], past: "estimé",
-  note: () => `Avant le ${firstReal()} : estimation sur ${EST.n} indicateurs.`,
+  note: () => `Avant le ${firstReal()} : estimation, avec ${EST._score[0][2]} indicateurs en 2000 et ${EST._score.at(-1)[2]} fin 2026.`,
 };
 function indicatorChart(i){
   const lo = Math.min(i.warn,i.bad), hi = Math.max(i.warn,i.bad), up = i.dir === "up";
   return {
-    id: i.id, period: 12, gap: 45, join: true, // séries mensuelles comprises ; les archives rejoignent les collectes
+    id: i.id, period: ALL, gap: 45, join: true, // séries mensuelles comprises ; les archives rejoignent les collectes
     zones: [[-Infinity, up ? "ok" : "bad"],[lo,"warn"],[hi, up ? "bad" : "ok"]],
     domain(vals){ const a = Math.min(...vals), b = Math.max(...vals), pad = (b-a)*.1 || Math.abs(a)*.05 || 1; return [a >= 0 ? Math.max(0, a-pad) : a-pad, b+pad]; },
     ticks([a,b]){ // 3 à 5 repères ronds
@@ -282,7 +283,7 @@ function indicatorChart(i){
       return out;
     },
     format: v => (i.sg && v > 0 ? "+" : "") + nf(v, i.dec) + (i.unit ? " " + i.unit : ""), label: v => STATES[stateOf(i,v)], state: v => stateOf(i,v), past: "archive",
-    note: () => `Avant le ${firstReal()} : archives de la source.`,
+    note: () => `Avant le ${firstReal()} : archives de la source. ${EST.notes?.[i.id] || ""}`,
   };
 }
 
@@ -295,23 +296,25 @@ function chart(root, o){
 
   function range(){
     const now = Date.now();
+    const first = all()[0]?.[0] ?? now;
+    if (period === ALL) return [first, now];
     if (period){
       const d = new Date(now), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() - period);
-      d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth()+1, 0).getDate())); return [+d, now];
+      d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth()+1, 0).getDate())); return [period > 12 ? Math.max(first, +d) : +d, now]; // longues périodes : pas de vide avant les archives
     }
     const [a,b] = [from.value, to.value].sort(); // dates inversées : remises dans l'ordre
     return a ? [+new Date(a+"T00:00"), Math.min(now, +new Date(b+"T23:59:59"))] : null;
   }
   // archives, puis collectes réelles ; une date sans heure est placée à midi, un mois en cours (daté de sa fin) à maintenant
-  const read = (l,past) => (l || []).filter(x => x[1] != null).map(x => [Math.min(Date.now() - 6e4, +new Date(x[0].length > 10 ? x[0]+"Z" : x[0]+"T12:00Z")), x[1], past]);
+  const read = (l,past) => (l || []).filter(x => x[1] != null).map(x => [Math.min(Date.now() - 6e4, +new Date(x[0].length > 10 ? x[0]+"Z" : x[0]+"T12:00Z")), x[1], past, x[2]]);
   const all = () => [...read(EST[o.id], true), ...read(HIST[o.id], false)];
   function points(a, b){
     const p = all().filter(x => x[0] >= a && x[0] <= b);
     if (b - a <= 63*DAY) return p;
-    const days = new Map(); // au-delà de 2 mois : une moyenne par jour
-    p.forEach(x => { const k = localDay(x[0]); days.has(k) ? days.get(k).push(x) : days.set(k, [x]); });
+    const groups = new Map(), last = p.pop(), size = b - a > LONG ? 7 : 10; // au-delà de 2 mois : une moyenne par jour ; de 3 ans : par mois
+    p.forEach(x => { const k = localDay(x[0]).slice(0, size) + x[2]; groups.has(k) ? groups.get(k).push(x) : groups.set(k, [x]); });
     const mean = (l,k) => l.reduce((s,x) => s + x[k], 0) / l.length;
-    return [...days.values()].map(l => [mean(l,0), mean(l,1), l[0][2]]);
+    return [...groups.values()].map(l => [mean(l,0), mean(l,1), l[0][2], l[0][3] && Math.round(mean(l,3))]).concat(last ? [last] : []); // la dernière mesure reste exacte
   }
   function note(t){ q(".note").textContent = t; q(".note").hidden = !t; }
 
@@ -332,13 +335,13 @@ function chart(root, o){
       const z0 = Math.max(lo, z), z1 = Math.min(hi, o.zones[k+1]?.[0] ?? Infinity), h = y(z0) - y(z1) - 2;
       return h > 0 ? `<rect x="${L-5}" y="${y(z1)+1}" width="3" height="${h}" fill="var(--${c}-g)"/>` : ""; }).join("");
     const grid = marks.map((v,k) => `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-10}" y="${y(v)+4}" text-anchor="end">${names[k]}</text>`).join("");
-    const n = W < 480 ? 2 : 4, tick = dateFmt(b-a <= 2*DAY ? {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"} : b-a > 200*DAY ? {month:"short",year:"numeric"} : {day:"numeric",month:"short"});
+    const long = b-a > LONG, n = W < 480 && !long ? 2 : 4, tick = dateFmt(long ? {year:"numeric"} : b-a <= 2*DAY ? {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"} : b-a > 200*DAY ? {month:"short",year:"numeric"} : {day:"numeric",month:"short"});
     const dates = Array.from({length:n+1}, (_,k) => `<text x="${L+(W-L-R)*k/n}" y="${H-4}" text-anchor="${k === 0 ? "start" : k === n ? "end" : "middle"}">${tick(a+(b-a)*k/n)}</text>`).join("");
     // la courbe prend la couleur de la zone traversée : mêmes seuils que la bande de gauche
     const paint = `courbe${o.id}`, at = v => ((hi-v)/(hi-lo)).toFixed(4);
     const stops = o.zones.map(([z,c],k) => [Math.max(lo, z), Math.min(hi, o.zones[k+1]?.[0] ?? Infinity), c]).filter(([z0,z1]) => z1 > z0).reverse()
       .map(([z0,z1,c]) => [z1,z0].map(v => `<stop offset="${at(v)}" style="stop-color:var(--${c}-g)"/>`).join("")).join("");
-    const parts = l => l.reduce((out,p,k) => { k && p[0] - l[k-1][0] <= o.gap*DAY ? out.at(-1).push(p) : out.push([p]); return out; }, []);
+    const parts = l => l.reduce((out,p,k) => { k && p[0] - l[k-1][0] <= (long ? 70 : p[2] ? Math.max(o.gap, 10) : o.gap)*DAY ? out.at(-1).push(p) : out.push([p]); return out; }, []);
     const path = l => "M" + l.map(([t,v]) => `${x(t).toFixed(1)} ${y(v).toFixed(1)}`).join("L") + (l.length > 1 ? "" : "h0");
     const curve = l => parts(l).map(g => `${g.length > 1 ? `<path d="${path(g)}V${H-B}H${x(g[0][0]).toFixed(1)}Z" fill="url(#${paint})" opacity=".25"/>` : ""}
       <path d="${path(g)}" fill="none" stroke="url(#${paint})" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`).join("");
@@ -350,15 +353,15 @@ function chart(root, o){
     box.setAttribute("aria-label", `Du ${full(a)} au ${full(b)} : minimum ${o.format(Math.min(...vals))}, maximum ${o.format(Math.max(...vals))}, dernier ${o.format(last[1])}`);
     const first = all()[0][0];
     note(past.length ? o.note() : first > a + DAY ? `Historique disponible depuis le ${dateFmt({dateStyle:"short"})(first)}.` : "");
-    plot = {pts, x, y, W, daily: b-a > 63*DAY, at: null};
+    plot = {pts, x, y, W, daily: b-a > 63*DAY, long, at: null};
   }
   function cursor(k){
     if (!plot) return;
-    const on = k != null, [t,v,past] = plot.pts[on ? k : plot.pts.length-1], line = q(".cur"), dot = q("circle"), tip = q(".tip"), px = plot.x(t);
+    const on = k != null, [t,v,past,n] = plot.pts[on ? k : plot.pts.length-1], line = q(".cur"), dot = q("circle"), tip = q(".tip"), px = plot.x(t);
     plot.at = on ? k : null; line.toggleAttribute("hidden", !on); tip.hidden = !on;
     line.setAttribute("x1", px); line.setAttribute("x2", px); dot.setAttribute("cx", px); dot.setAttribute("cy", plot.y(v)); dot.setAttribute("fill", `var(--${o.state(v)}-g)`);
     if (!on) return;
-    tip.innerHTML = `<b>${esc(o.format(v))}</b> ${o.label(v)}${past ? ` (${o.past})` : ""}<br>${dateFmt(plot.daily || past ? {dateStyle:"medium"} : {dateStyle:"short",timeStyle:"short"})(t)}`;
+    tip.innerHTML = `<b>${esc(o.format(v))}</b> ${o.label(v)}${past ? ` (${o.past}${n ? `, ${n} indicateurs` : ""})` : ""}<br>${dateFmt(plot.long && on && k < plot.pts.length-1 ? {month:"long",year:"numeric"} : plot.daily || past ? {dateStyle:"medium"} : {dateStyle:"short",timeStyle:"short"})(t)}`;
     const w = tip.offsetWidth; tip.style.left = Math.max(0, px + 12 + w > plot.W ? px - 12 - w : px + 12) + "px";
   }
 
@@ -366,7 +369,7 @@ function chart(root, o){
     const b = e.target.closest("[data-p]"); if (!b) return;
     e.stopPropagation();
     if (b.dataset.p === "0" && !from.value) [from.value, to.value] = range().map(localDay); // départ : la période affichée juste avant
-    from.max = to.max = localDay(Date.now());
+    from.min = to.min = ORIGIN; from.max = to.max = localDay(Date.now());
     period = +b.dataset.p; draw();
   });
   q(".dates").addEventListener("change", draw);
@@ -418,7 +421,7 @@ async function load(){
     const json = name => fetch(name+bust).then(r => r.ok ? r.json() : {}).catch(() => ({}));
     const [d, h, e] = await Promise.all([
       fetch("data.json"+bust).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }),
-      json("history.json"), json("estimation.json")
+      json("history.json"), EST._score ? EST : json("estimation.json") // archives : chargées une seule fois
     ]);
     DATA = d; HIST = h; EST = e; const first = !loadedAt; loadedAt = Date.now(); render(); if (first) openMethod();
     notice(!navigator.onLine ? "Hors connexion : dernières données connues." : Date.now() - new Date(d.generated) > 3*3.6e6 ? "Données de plus de 3 heures : la collecte automatique semble arrêtée." : "");

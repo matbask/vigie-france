@@ -47,9 +47,16 @@ python -m http.server          # puis ouvrir http://localhost:8000
 
 Ajoutez `--debug` pour afficher le détail des erreurs.
 
-## Historique estimé
+## Historique depuis 2000
 
-`reconstituer.py` a servi une fois, à la mise en ligne, à estimer le score des 12 mois précédents à partir des archives de 26 sources. Il récupère aussi les valeurs passées de ces 26 indicateurs. Le résultat est rangé à part, dans `estimation.json`, et signalé sous les graphiques. Il ne se mélange jamais aux collectes réelles. N14, ajouté ensuite, y a ses propres valeurs passées depuis octobre 2026, calculées sur les chiffres publiés ; elles n'entrent pas dans le score estimé. F11, F12, N05 et N11 en sont absents, faute d'archives utilisables. Les délais de publication sont approchés et les chiffres sont ceux d'aujourd'hui, révisions comprises.
+Les collectes réelles commencent le 26 décembre 2026. Avant, `reconstituer.py` a recalculé le score et les indicateurs depuis le 1er janvier 2000 à partir des archives des sources : un point par semaine, puis un par jour sur les 12 derniers mois. Le résultat est rangé à part, dans `estimation.json`, et ne se mélange jamais aux collectes réelles.
+
+À savoir avant de comparer deux époques :
+
+- **Le nombre d'indicateurs change** : il est affiché au survol du graphique. Chacun entre dans le score quand ses archives commencent. F11, F12, N05 et N11 en sont absents, faute d'archives utilisables.
+- **Les seuils sont ceux d'aujourd'hui**, sans correction de l'inflation. L'or, le pétrole ou les défaillances d'entreprises des années 2000 leur sont donc comparés tels quels.
+- **Des séries voisines précèdent les sources trop récentes** : taux allemands avant la courbe BCE (F02, 2004), Eonia avant l'€STR (F06, 2019), or de New York converti en euros (F08), Brent au comptant (F09, 2007), prix du gaz du FMI (F10, 2017).
+- Les délais de publication sont approchés et les chiffres sont ceux d'aujourd'hui, révisions comprises.
 
 ## Les 31 indicateurs
 
