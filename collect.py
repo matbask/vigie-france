@@ -38,7 +38,8 @@ HIST_FILE = ROOT / "history.json"
 FULL_DAYS_SCORE = 63
 FULL_DAYS_INDICATOR = 14
 
-UA = {"User-Agent": "Mozilla/5.0 (compatible; data-collector) Python-requests"}
+# Forme vérifiée depuis GitHub : FRED (F05) et Yahoo refusent certaines variantes. À retester avant de la changer.
+UA = {"User-Agent": "Mozilla/5.0 (DataCollector; +https://github.com) Python-requests"}
 NOW = datetime.now(timezone.utc)
 
 
