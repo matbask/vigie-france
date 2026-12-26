@@ -2,7 +2,9 @@ name: Collecte des indicateurs
 
 on:
   schedule:
-    - cron: "17 * * * *"   # toutes les heures, à la 17e minute (heure UTC)
+    # Une collecte par heure. GitHub saute souvent des créneaux : trois essais par heure,
+    # et l'étape « fraicheur » ignore ceux qui arrivent alors que les données sont récentes.
+    - cron: "13,33,53 * * * *"
   workflow_dispatch:        # bouton « Run workflow » pour lancer une collecte à la main
 
 permissions:
@@ -19,18 +21,30 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Données déjà fraîches ?
+        id: fraicheur
+        run: |
+          age=$(python3 -c "import json,datetime as d; print(int((d.datetime.now(d.timezone.utc)-d.datetime.fromisoformat(json.load(open('data.json'))['generated'])).total_seconds()//60))" || echo 9999)
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$age" -lt 45 ]; then go=false; else go=true; fi
+          echo "Données de $age min, collecte : $go"
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+
       - uses: actions/setup-python@v5
+        if: steps.fraicheur.outputs.go == 'true'
         with:
           python-version: "3.12"
           cache: pip
 
       - name: Installer les dépendances
+        if: steps.fraicheur.outputs.go == 'true'
         run: pip install -r requirements.txt
 
       - name: Collecter les données
+        if: steps.fraicheur.outputs.go == 'true'
         run: python collect.py
 
       - name: Publier data.json et history.json
+        if: steps.fraicheur.outputs.go == 'true'
         run: |
           git config user.name  "vigie-bot"
           git config user.email "vigie-bot@users.noreply.github.com"

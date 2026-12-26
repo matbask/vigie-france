@@ -13,7 +13,7 @@ GitHub Actions (toutes les heures)
 
 - **`collect.py`** : le collecteur. Chaque indicateur y est défini avec sa source, ses seuils et son poids.
 - **`index.html`** : la page. Elle ne contacte aucune source elle-même. Elle lit `data.json`, ce qui évite les blocages navigateur (*CORS*).
-- **`.github/workflows/collect.yml`** : la tâche planifiée qui lance la collecte toutes les heures.
+- **`.github/workflows/collect.yml`** : la tâche planifiée qui lance la collecte toutes les heures (trois essais par heure, car GitHub saute parfois des créneaux ; les essais inutiles s'arrêtent aussitôt).
 - **`history.json`** : l'historique des valeurs, qui alimente les courbes. Il se remplit au fil des collectes. Toutes les collectes récentes sont gardées (2 mois pour le score, 14 jours pour les indicateurs), puis une moyenne par jour, sans limite de durée.
 - **`estimation.json`** : les archives des 12 mois précédant la mise en ligne, signalées comme telles sous les graphiques.
 
