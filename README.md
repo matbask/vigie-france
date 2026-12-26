@@ -1,6 +1,6 @@
 # Vigie France
 
-Tableau de bord de 30 signaux avancés de crise pour la **France**. Tous les indicateurs sont **automatiques et gratuits**, sans aucune clé d'API (*API key*).
+Tableau de bord de 31 signaux avancés de crise pour la **France**. Tous les indicateurs sont **automatiques et gratuits**, sans aucune clé d'API (*API key*).
 
 ## Comment ça marche
 
@@ -49,9 +49,9 @@ Ajoutez `--debug` pour afficher le détail des erreurs.
 
 ## Historique estimé
 
-`reconstituer.py` a servi une fois, à la mise en ligne, à estimer le score des 12 mois précédents à partir des archives de 26 sources. Il récupère aussi les valeurs passées de ces 26 indicateurs. Le résultat est rangé à part, dans `estimation.json`, et signalé sous les graphiques. Il ne se mélange jamais aux collectes réelles. F11, F12, N05 et N11 en sont absents, faute d'archives utilisables. Les délais de publication sont approchés et les chiffres sont ceux d'aujourd'hui, révisions comprises.
+`reconstituer.py` a servi une fois, à la mise en ligne, à estimer le score des 12 mois précédents à partir des archives de 26 sources. Il récupère aussi les valeurs passées de ces 26 indicateurs. Le résultat est rangé à part, dans `estimation.json`, et signalé sous les graphiques. Il ne se mélange jamais aux collectes réelles. N14, ajouté ensuite, y a ses propres valeurs passées depuis octobre 2026, calculées sur les chiffres publiés ; elles n'entrent pas dans le score estimé. F11, F12, N05 et N11 en sont absents, faute d'archives utilisables. Les délais de publication sont approchés et les chiffres sont ceux d'aujourd'hui, révisions comprises.
 
-## Les 30 indicateurs
+## Les 31 indicateurs
 
 **Type de connexion** : API = interface de programmation (*API*) ; fichier = fichier téléchargé et lu automatiquement (*flat file*).
 
@@ -94,6 +94,7 @@ Ajoutez `--debug` pour afficher le détail des erreurs.
 | N11 | Tonalité de la presse française | GDELT | API | 15 minutes |
 | N12 | Départements en crise sécheresse | VigiEau | API | Quotidienne |
 | N13 | Pannes Internet majeures | IODA (Georgia Tech) | API | Temps réel |
+| N14 | Manifestations déclarées en préfecture (8 préfectures) | Démarche numérique (État) | Lecture de pages web | Hebdomadaire |
 
 ### Retirés de la V1, faute de source automatique gratuite
 
@@ -115,4 +116,5 @@ Pour ajouter un indicateur, copiez un bloc existant et changez la fonction de co
 - **Yahoo Finance** (F03, F04, F09, F10) : API gratuite mais non officielle. Elle peut changer sans préavis. La tuile garde alors sa dernière valeur.
 - **OpenSky** (N05) peut refuser les appels venant des serveurs de GitHub. **GDELT** (N11) limite le nombre de requêtes. Le collecteur réessaie, puis garde la dernière valeur.
 - **Le spread OAT–Bund** est une moyenne mensuelle, car aucune source gratuite sans clé ne diffuse l'OAT 10 ans au jour le jour. Le Bund quotidien est affiché en complément.
+- **Manifestations déclarées** (N14) : il n'existe pas de fichier national. L'indicateur suit 8 préfectures dont le formulaire en ligne publie des statistiques exploitables. Aucun n'a été trouvé pour Paris. Il compte les déclarations à la date de leur traitement, pas du défilé, et certains formulaires couvrent aussi des événements festifs.
 - Les seuils sont indicatifs. Ils signalent une montée du risque, pas une date de crise. Ce n'est pas un conseil en investissement.

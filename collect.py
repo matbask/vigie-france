@@ -12,6 +12,7 @@ Usage :
   python collect.py F05 N12    # ne collecte que ces indicateurs (test)
 """
 import csv
+import html
 import io
 import json
 import math
@@ -20,8 +21,10 @@ import statistics
 import sys
 import time
 import traceback
+import unicodedata
 import xml.etree.ElementTree as ET
-from datetime import datetime, timedelta, timezone
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 from urllib.parse import urlencode, quote
@@ -35,7 +38,7 @@ HIST_FILE = ROOT / "history.json"
 FULL_DAYS_SCORE = 63
 FULL_DAYS_INDICATOR = 14
 
-UA = {"User-Agent": "Mozilla/5.0 (VigieFrance; +https://github.com) Python-requests"}
+UA = {"User-Agent": "Mozilla/5.0 (compatible; data-collector) Python-requests"}
 NOW = datetime.now(timezone.utc)
 
 
@@ -148,7 +151,7 @@ def fr(x, d=1):
 
 
 # =============================================================================
-#  LES 30 INDICATEURS
+#  LES 31 INDICATEURS
 #  dir "up"   : plus la valeur monte, plus c'est risqué
 #  dir "down" : plus la valeur baisse, plus c'est risqué
 #  w          : poids dans le score (3 = signal majeur)
@@ -536,6 +539,83 @@ def n13():
     j = get(f"https://api.ioda.inetintel.cc.gatech.edu/v2/outages/events?entityType=country&entityCode=FR"
             f"&from={until - 7 * 86400}&until={until}", as_json=True)
     return dict(v=len(j.get("data") or []), d=NOW.isoformat())
+
+
+# Formulaires officiels de déclaration de manifestation (article L. 211-1), avec statistiques hebdomadaires publiques.
+# Écartés : Essonne (tous types de rassemblements), Drôme (archives trop courtes), Aube (inactif).
+MANIF_FORMS = {
+    "Seine-Saint-Denis": "declaration-de-manifestation-sur-voie-publique",
+    "Alpes-Maritimes": "declaration-manifestation-voie-publique-pref06",
+    "Bouches-du-Rhône": "declaration-de-manifestation-revendicative-sur-la-voie-publique-arrondissement-marseille",
+    "Ille-et-Vilaine": "declaration-de-manifestation",
+    "Hautes-Alpes": "dep05_declaration-de-manifestation-revendicative-sur-la-voie-publique",
+    "Cantal": "declaration-de-manifestation-sur-la-voie-publique-",
+    "Hautes-Pyrénées": "declaration-manifestation-65",
+    "Vosges": "manifestation-revendicative",
+}
+MOIS = ["jan", "fev", "mar", "avr", "mai", "juin", "juil", "aou", "sep", "oct", "nov", "dec"]
+
+
+def manif_weeks(slug):
+    """{lundi: déclarations traitées} pour les semaines complètes d'une préfecture (6 mois au plus)."""
+    page = get(f"https://demarche.numerique.gouv.fr/statistiques/{slug}", timeout=20, retries=1).text
+    m = re.search(r'new Chartkick\["LineChart"\]\("[^"]+", (\[.*?\]), \{"', page, re.S)
+    series = json.loads(html.unescape(m.group(1))) if m else []
+    if not series:
+        raise RuntimeError("statistiques hebdomadaires absentes")
+    labels = [x[0] for x in series[0]["data"]]
+    # Les libellés n'ont pas d'année (« 14 déc. ») : on date la dernière semaine, puis on remonte de 7 en 7 jours
+    day, month = labels[-1].split()
+    plain = unicodedata.normalize("NFD", month).encode("ascii", "ignore").decode().lower()
+    num = next(i for i, x in enumerate(MOIS, 1) if plain.startswith(x))
+    today = NOW.astimezone(ZoneInfo("Europe/Paris")).date()
+    last = date(today.year, num, int(day))
+    if last > today:
+        last = date(today.year - 1, num, int(day))
+    if last.weekday() != 0:
+        raise RuntimeError(f"semaine illisible : {labels[-1]}")
+    weeks = {last - timedelta(days=7 * (len(labels) - 1 - i)): sum(s["data"][i][1] or 0 for s in series)
+             for i in range(len(labels))}
+    return {d: n for d, n in weeks.items() if d + timedelta(days=7) <= today}
+
+
+def manif_points():
+    """[(dimanche, écart en %, déclarations sur 2 semaines, préfectures)] : 2 semaines contre la moyenne des 12 d'avant."""
+    def safe(slug):
+        try:
+            return manif_weeks(slug)
+        except Exception:  # noqa: BLE001
+            return {}
+    with ThreadPoolExecutor(4) as pool:
+        found = [w for w in pool.map(safe, MANIF_FORMS.values()) if w]
+    if not found:
+        raise RuntimeError("aucune préfecture n'a répondu")
+    end = max(max(w) for w in found)
+    back = lambda d, k: d - timedelta(days=7 * k)  # noqa: E731
+    # Il faut 14 semaines d'archives, et un formulaire encore utilisé au cours des 4 dernières
+    panel = [w for w in found if back(end, 13) in w and end in w and sum(w[back(end, k)] for k in range(4)) > 0]
+    if len(panel) < 5:
+        raise RuntimeError(f"{len(panel)} préfectures exploitables sur {len(MANIF_FORMS)}")
+    out = []
+    for d in sorted(set.intersection(*(set(w) for w in panel))):
+        if not all(back(d, 13) in w for w in panel):
+            continue
+        new = sum(w[back(d, k)] for w in panel for k in range(2))
+        old = sum(w[back(d, k)] for w in panel for k in range(2, 14))
+        if old:
+            out.append(((d + timedelta(days=6)).isoformat(), pct(new / 2, old / 12), new, len(panel)))
+    return out
+
+
+@indicator(id="N14", sg=True, g="non", w=1, name="Manifestations déclarées en préfecture", unit="%", dec=0, dir="up",
+           warn=25, bad=50, scale=[-50, 100], freq="Hebdomadaire",
+           desc="Déclarations traitées sur 2 semaines, comparées à la moyenne des 12 précédentes. "
+                "Échantillon de 8 préfectures, sans Paris.",
+           src="https://demarche.numerique.gouv.fr/statistiques/declaration-de-manifestation-sur-voie-publique",
+           srcName="Démarche numérique (État)")
+def n14():
+    d, v, n, prefs = manif_points()[-1]
+    return dict(v=v, d=d, extra=f"{n} déclarations en 2 semaines, {prefs} préfectures")
 
 
 # =============================================================================
