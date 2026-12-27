@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-26T21:06:41.807700+00:00",
+ "generated": "2026-12-27T00:40:51.849781+00:00",
  "perimetre": "France",
  "score": {
   "global": 34,
@@ -13,8 +13,8 @@
   "na": 1
  },
  "sources": {
-  "ok": 30,
-  "ko": 1
+  "ok": 28,
+  "ko": 3
  },
  "indicators": [
   {
@@ -41,7 +41,7 @@
    "extra": "Moyenne 2026-11 : OAT 4,81 % · Bund 3,29 % · Bund du 23/12 : 3,30 %",
    "status": "ok",
    "error": null,
-   "fetched": "2026-12-26T21:06:41.807700+00:00",
+   "fetched": "2026-12-27T00:40:51.849781+00:00",
    "expired": false,
    "state": "bad"
   },
@@ -69,7 +69,7 @@
    "extra": "10 ans 3,30 % · 2 ans 3,03 %",
    "status": "ok",
    "error": null,
-   "fetched": "2026-12-26T21:06:41.807700+00:00",
+   "fetched": "2026-12-27T00:40:51.849781+00:00",
    "expired": false,
    "state": "warn"
   },
@@ -96,7 +96,7 @@
    "extra": "CAC 40 : 8 382 pts",
    "status": "ok",
    "error": null,
-   "fetched": "2026-12-26T21:06:41.807700+00:00",
+   "fetched": "2026-12-27T00:40:51.849781+00:00",
    "expired": false,
    "state": "ok"
   },
@@ -124,7 +124,7 @@
    "extra": "BNP +5,8 % · GLE +10,7 % · ACA +2,3 % · CAC +4,2 %",
    "status": "ok",
    "error": null,
-   "fetched": "2026-12-26T21:06:41.807700+00:00",
+   "fetched": "2026-12-27T00:40:51.849781+00:00",
    "expired": false,
    "state": "ok"
   },
@@ -148,10 +148,10 @@
    "srcName": "FRED (ICE BofA)",
    "v": 3.52,
    "d": "2026-12-23",
-   "extra": "Il y a un mois : 3,26 %",
+   "extra": "Il y a un mois : 3,37 %",
    "status": "ok",
    "error": null,
-   "fetched": "2026-12-26T21:06:41.807700+00:00",
+   "fetched": "2026-12-27T00:40:51.849781+00:00",
    "expired": false,
    "state": "ok"
   },
@@ -179,7 +179,7 @@
    "extra": "Euribor 3M 2,787 % (2026-11) · €STR 2,697 %",
    "status": "ok",
    "error": null,
-   "fetched": "2026-12-26T21:06:41.807700+00:00",
+   "fetched": "2026-12-27T00:40:51.849781+00:00",
    "expired": false,
    "state": "ok"
   },
@@ -206,7 +206,7 @@
    "extra": null,
    "status": "ok",
    "error": null,
-   "fetched": "2026-12-26T21:06:41.807700+00:00",
+   "fetched": "2026-12-27T00:40:51.849781+00:00",
    "expired": false,
    "state": "ok"
   },
@@ -228,12 +228,12 @@
    "desc": "Ruée vers l'actif refuge. Suivi via le jeton PAXG, adossé à une once d'or.",
    "src": "https://www.coingecko.com/fr/pi%C3%A8ces/pax-gold",
    "srcName": "CoinGecko (PAXG)",
-   "v": 3376.08,
-   "d": "2026-12-26T21:06:23+00:00",
-   "extra": "+0,0 % sur 24 h",
+   "v": 3375.84,
+   "d": "2026-12-27T00:41:25+00:00",
+   "extra": "+0,3 % sur 24 h",
    "status": "ok",
    "error": null,
-   "fetched": "2026-12-26T21:06:41.807700+00:00",
+   "fetched": "2026-12-27T00:40:51.849781+00:00",
    "expired": false,
    "state": "ok"
   },
@@ -260,7 +260,7 @@
    "extra": "Il y a un mois : 94,6 $",
    "status": "ok",
    "error": null,
-   "fetched": "2026-12-26T21:06:41.807700+00:00",
+   "fetched": "2026-12-27T00:40:51.849781+00:00",
    "expired": false,
    "state": "ok"
   },
@@ -287,7 +287,7 @@
    "extra": "Il y a un mois : 87,3 €",
    "status": "ok",
    "error": null,
-   "fetched": "2026-12-26T21:06:41.807700+00:00",
+   "fetched": "2026-12-27T00:40:51.849781+00:00",
    "expired": false,
    "state": "warn"
   },
@@ -336,12 +336,12 @@
    "desc": "Moyenne nationale des stations. Impact direct sur le pouvoir d'achat.",
    "src": "https://data.economie.gouv.fr/explore/dataset/prix-des-carburants-en-france-flux-instantane-v2/",
    "srcName": "data.economie.gouv.fr",
-   "v": 1.9015896351136965,
-   "d": "2026-12-26T21:06:41.807700+00:00",
+   "v": 1.9014534210526317,
+   "d": "2026-12-27T00:40:51.849781+00:00",
    "extra": "Gazole 1,951 €/L · 9 851 stations",
    "status": "ok",
    "error": null,
-   "fetched": "2026-12-26T21:06:41.807700+00:00",
+   "fetched": "2026-12-27T00:40:51.849781+00:00",
    "expired": false,
    "state": "ok"
   },
@@ -369,7 +369,7 @@
    "extra": "+4,5 % sur un an · BODACC 7 j : 5 595 annonces",
    "status": "ok",
    "error": null,
-   "fetched": "2026-12-26T21:06:41.807700+00:00",
+   "fetched": "2026-12-27T00:40:51.849781+00:00",
    "expired": false,
    "state": "bad"
   },
@@ -398,7 +398,7 @@
    "extra": "14,9 Md€ en 2026-10",
    "status": "ok",
    "error": null,
-   "fetched": "2026-12-26T21:06:41.807700+00:00",
+   "fetched": "2026-12-27T00:40:51.849781+00:00",
    "expired": false,
    "state": "ok"
   },
@@ -426,7 +426,7 @@
    "extra": "Mois précédent : 94,3",
    "status": "ok",
    "error": null,
-   "fetched": "2026-12-26T21:06:41.807700+00:00",
+   "fetched": "2026-12-27T00:40:51.849781+00:00",
    "expired": false,
    "state": "warn"
   },
@@ -449,12 +449,12 @@
    "desc": "Actif coté 24 h/24 : le premier à réagir aux chocs du week-end.",
    "src": "https://www.coingecko.com/fr/pi%C3%A8ces/bitcoin",
    "srcName": "CoinGecko",
-   "v": -0.020200617233277825,
-   "d": "2026-12-26T21:06:23+00:00",
-   "extra": "Cours : 46 114 €",
+   "v": -0.8164355031478502,
+   "d": "2026-12-27T00:41:40+00:00",
+   "extra": "Cours : 46 099 €",
    "status": "ok",
    "error": null,
-   "fetched": "2026-12-26T21:06:41.807700+00:00",
+   "fetched": "2026-12-27T00:40:51.849781+00:00",
    "expired": false,
    "state": "ok"
   },
@@ -482,7 +482,7 @@
    "extra": null,
    "status": "ok",
    "error": null,
-   "fetched": "2026-12-26T21:06:41.807700+00:00",
+   "fetched": "2026-12-27T00:40:51.849781+00:00",
    "expired": false,
    "state": "warn"
   },
@@ -510,7 +510,7 @@
    "extra": "Indicateur national : 8 211 (sem. précédente 8 892)",
    "status": "ok",
    "error": null,
-   "fetched": "2026-12-26T21:06:41.807700+00:00",
+   "fetched": "2026-12-27T00:40:51.849781+00:00",
    "expired": false,
    "state": "warn"
   },
@@ -538,7 +538,7 @@
    "extra": "6,6 % des passages (2026-S51) · SOS Médecins 22,9 %",
    "status": "ok",
    "error": null,
-   "fetched": "2026-12-26T21:06:41.807700+00:00",
+   "fetched": "2026-12-27T00:40:51.849781+00:00",
    "expired": false,
    "state": "warn"
   },
@@ -561,12 +561,12 @@
    "desc": "Un recul net et durable trahit un ralentissement industriel (attention aux effets météo).",
    "src": "https://www.rte-france.com/eco2mix",
    "srcName": "RTE éCO2mix (ODRÉ)",
-   "v": -1.212753114196341,
-   "d": "2026-12-26T20:45:00+00:00",
-   "extra": "54 006 MW (J-7 : 54 669 MW)",
+   "v": 0.29437063939596886,
+   "d": "2026-12-27T00:30:00+00:00",
+   "extra": "52 469 MW (J-7 : 52 315 MW)",
    "status": "ok",
    "error": null,
-   "fetched": "2026-12-26T21:06:41.807700+00:00",
+   "fetched": "2026-12-27T00:40:51.849781+00:00",
    "expired": false,
    "state": "ok"
   },
@@ -588,12 +588,12 @@
    "desc": "Reflet de la disponibilité du parc EDF. Faible = risque de tension électrique.",
    "src": "https://www.rte-france.com/eco2mix",
    "srcName": "RTE éCO2mix (ODRÉ)",
-   "v": 46204.0,
-   "d": "2026-12-26T20:45:00+00:00",
+   "v": 40043.0,
+   "d": "2026-12-27T00:30:00+00:00",
    "extra": null,
    "status": "ok",
    "error": null,
-   "fetched": "2026-12-26T21:06:41.807700+00:00",
+   "fetched": "2026-12-27T00:40:51.849781+00:00",
    "expired": false,
    "state": "ok"
   },
@@ -616,12 +616,12 @@
    "src": "https://opensky-network.org/",
    "srcName": "OpenSky Network",
    "daytime": true,
-   "v": 410.0,
-   "d": "2026-12-26T21:10:33+00:00",
+   "v": 55.0,
+   "d": "2026-12-27T00:45:43+00:00",
    "extra": null,
    "status": "ok",
    "error": null,
-   "fetched": "2026-12-26T21:06:41.807700+00:00",
+   "fetched": "2026-12-27T00:40:51.849781+00:00",
    "expired": false,
    "state": "ok"
   },
@@ -650,7 +650,7 @@
    "extra": "Indice 91,5 (base 100 = 1er février 2020)",
    "status": "ok",
    "error": null,
-   "fetched": "2026-12-26T21:06:41.807700+00:00",
+   "fetched": "2026-12-27T00:40:51.849781+00:00",
    "expired": false,
    "state": "warn"
   },
@@ -678,7 +678,7 @@
    "extra": "Mois précédent : 90,7",
    "status": "ok",
    "error": null,
-   "fetched": "2026-12-26T21:06:41.807700+00:00",
+   "fetched": "2026-12-27T00:40:51.849781+00:00",
    "expired": false,
    "state": "bad"
   },
@@ -707,7 +707,7 @@
    "extra": "69 974 créations en 2026-11",
    "status": "ok",
    "error": null,
-   "fetched": "2026-12-26T21:06:41.807700+00:00",
+   "fetched": "2026-12-27T00:40:51.849781+00:00",
    "expired": false,
    "state": "warn"
   },
@@ -736,7 +736,7 @@
    "extra": "153 548 voitures en 2026-11",
    "status": "ok",
    "error": null,
-   "fetched": "2026-12-26T21:06:41.807700+00:00",
+   "fetched": "2026-12-27T00:40:51.849781+00:00",
    "expired": false,
    "state": "ok"
   },
@@ -764,7 +764,7 @@
    "extra": "-0,1 % sur un an",
    "status": "ok",
    "error": null,
-   "fetched": "2026-12-26T21:06:41.807700+00:00",
+   "fetched": "2026-12-27T00:40:51.849781+00:00",
    "expired": false,
    "state": "warn"
   },
@@ -789,8 +789,8 @@
    "v": -0.5758,
    "d": "2026-12-26T06:30:00+00:00",
    "extra": "Moyenne des 2 dernières heures",
-   "status": "ok",
-   "error": null,
+   "status": "stale",
+   "error": "GDELT : limite de requêtes atteinte",
    "fetched": "2026-12-26T21:06:41.807700+00:00",
    "expired": false,
    "state": "ok"
@@ -816,8 +816,8 @@
    "v": 14.0,
    "d": "2026-12-26T21:06:41.807700+00:00",
    "extra": "+ 9 en alerte renforcée",
-   "status": "ok",
-   "error": null,
+   "status": "stale",
+   "error": "HTTPError: 404 Client Error: Not Found for url: https://api.vigieau.gouv.fr/api/departements",
    "fetched": "2026-12-26T21:06:41.807700+00:00",
    "expired": false,
    "state": "warn"
@@ -841,11 +841,11 @@
    "src": "https://ioda.inetintel.cc.gatech.edu/country/FR",
    "srcName": "IODA (Georgia Tech)",
    "v": 1.0,
-   "d": "2026-12-26T21:06:41.807700+00:00",
+   "d": "2026-12-27T00:40:51.849781+00:00",
    "extra": null,
    "status": "ok",
    "error": null,
-   "fetched": "2026-12-26T21:06:41.807700+00:00",
+   "fetched": "2026-12-27T00:40:51.849781+00:00",
    "expired": false,
    "state": "warn"
   },
@@ -873,7 +873,7 @@
    "extra": "143 déclarations en 2 semaines, 8 préfectures",
    "status": "ok",
    "error": null,
-   "fetched": "2026-12-26T21:06:41.807700+00:00",
+   "fetched": "2026-12-27T00:40:51.849781+00:00",
    "expired": false,
    "state": "ok"
   }
