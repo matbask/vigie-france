@@ -1,20 +1,20 @@
 {
- "generated": "2027-01-02T00:18:41.773376+00:00",
+ "generated": "2027-01-02T06:57:32.531393+00:00",
  "perimetre": "France",
  "score": {
-  "global": 30,
-  "fin": 32,
+  "global": 29,
+  "fin": 31,
   "non": 28
  },
  "counts": {
-  "ok": 17,
-  "warn": 11,
+  "ok": 18,
+  "warn": 10,
   "bad": 3,
   "na": 0
  },
  "sources": {
-  "ok": 29,
-  "ko": 2
+  "ok": 31,
+  "ko": 0
  },
  "indicators": [
   {
@@ -41,7 +41,7 @@
    "extra": "Moyenne 2026-11 : OAT 4,81 % · Bund 3,29 % · Bund du 30/12 : 3,35 %",
    "status": "ok",
    "error": null,
-   "fetched": "2027-01-02T00:18:41.773376+00:00",
+   "fetched": "2027-01-02T06:57:32.531393+00:00",
    "expired": false,
    "state": "bad"
   },
@@ -69,7 +69,7 @@
    "extra": "10 ans 3,34 % · 2 ans 3,03 %",
    "status": "ok",
    "error": null,
-   "fetched": "2027-01-02T00:18:41.773376+00:00",
+   "fetched": "2027-01-02T06:57:32.531393+00:00",
    "expired": false,
    "state": "ok"
   },
@@ -96,7 +96,7 @@
    "extra": "CAC 40 : 8 378 pts",
    "status": "ok",
    "error": null,
-   "fetched": "2027-01-02T00:18:41.773376+00:00",
+   "fetched": "2027-01-02T06:57:32.531393+00:00",
    "expired": false,
    "state": "ok"
   },
@@ -124,7 +124,7 @@
    "extra": "BNP +5,8 % · GLE +9,7 % · ACA +2,0 % · CAC +2,8 %",
    "status": "ok",
    "error": null,
-   "fetched": "2027-01-02T00:18:41.773376+00:00",
+   "fetched": "2027-01-02T06:57:32.531393+00:00",
    "expired": false,
    "state": "ok"
   },
@@ -151,7 +151,7 @@
    "extra": "Il y a un mois : 3,52 %",
    "status": "ok",
    "error": null,
-   "fetched": "2027-01-02T00:18:41.773376+00:00",
+   "fetched": "2027-01-02T06:57:32.531393+00:00",
    "expired": false,
    "state": "ok"
   },
@@ -179,7 +179,7 @@
    "extra": "Euribor 3M 2,877 % (2026-12) · €STR 2,699 %",
    "status": "ok",
    "error": null,
-   "fetched": "2027-01-02T00:18:41.773376+00:00",
+   "fetched": "2027-01-02T06:57:32.531393+00:00",
    "expired": false,
    "state": "ok"
   },
@@ -206,7 +206,7 @@
    "extra": null,
    "status": "ok",
    "error": null,
-   "fetched": "2027-01-02T00:18:41.773376+00:00",
+   "fetched": "2027-01-02T06:57:32.531393+00:00",
    "expired": false,
    "state": "ok"
   },
@@ -228,12 +228,12 @@
    "desc": "Ruée vers l'actif refuge. Suivi via le jeton PAXG, adossé à une once d'or.",
    "src": "https://www.coingecko.com/fr/pi%C3%A8ces/pax-gold",
    "srcName": "CoinGecko (PAXG)",
-   "v": 3357.18,
-   "d": "2027-01-02T00:18:48+00:00",
-   "extra": "-0,5 % sur 24 h",
+   "v": 3349.47,
+   "d": "2027-01-02T06:57:40+00:00",
+   "extra": "-0,6 % sur 24 h",
    "status": "ok",
    "error": null,
-   "fetched": "2027-01-02T00:18:41.773376+00:00",
+   "fetched": "2027-01-02T06:57:32.531393+00:00",
    "expired": false,
    "state": "ok"
   },
@@ -260,7 +260,7 @@
    "extra": "Il y a un mois : 94,8 $",
    "status": "ok",
    "error": null,
-   "fetched": "2027-01-02T00:18:41.773376+00:00",
+   "fetched": "2027-01-02T06:57:32.531393+00:00",
    "expired": false,
    "state": "warn"
   },
@@ -287,7 +287,7 @@
    "extra": "Il y a un mois : 83,7 €",
    "status": "ok",
    "error": null,
-   "fetched": "2027-01-02T00:18:41.773376+00:00",
+   "fetched": "2027-01-02T06:57:32.531393+00:00",
    "expired": false,
    "state": "warn"
   },
@@ -314,7 +314,7 @@
    "extra": "Min 65 · max 170 €/MWh",
    "status": "ok",
    "error": null,
-   "fetched": "2027-01-02T00:18:41.773376+00:00",
+   "fetched": "2027-01-02T06:57:32.531393+00:00",
    "expired": false,
    "state": "warn"
   },
@@ -336,12 +336,12 @@
    "desc": "Moyenne nationale des stations. Impact direct sur le pouvoir d'achat.",
    "src": "https://data.economie.gouv.fr/explore/dataset/prix-des-carburants-en-france-flux-instantane-v2/",
    "srcName": "data.economie.gouv.fr",
-   "v": 1.9073959178333115,
-   "d": "2027-01-02T00:18:41.773376+00:00",
+   "v": 1.9074691583899634,
+   "d": "2027-01-02T06:57:32.531393+00:00",
    "extra": "Gazole 1,948 €/L · 9 846 stations",
    "status": "ok",
    "error": null,
-   "fetched": "2027-01-02T00:18:41.773376+00:00",
+   "fetched": "2027-01-02T06:57:32.531393+00:00",
    "expired": false,
    "state": "ok"
   },
@@ -369,7 +369,7 @@
    "extra": "+4,5 % sur un an · BODACC 7 j : 4 045 annonces",
    "status": "ok",
    "error": null,
-   "fetched": "2027-01-02T00:18:41.773376+00:00",
+   "fetched": "2027-01-02T06:57:32.531393+00:00",
    "expired": false,
    "state": "bad"
   },
@@ -398,7 +398,7 @@
    "extra": "14,9 Md€ en 2026-10",
    "status": "ok",
    "error": null,
-   "fetched": "2027-01-02T00:18:41.773376+00:00",
+   "fetched": "2027-01-02T06:57:32.531393+00:00",
    "expired": false,
    "state": "ok"
   },
@@ -426,7 +426,7 @@
    "extra": "Mois précédent : 94,3",
    "status": "ok",
    "error": null,
-   "fetched": "2027-01-02T00:18:41.773376+00:00",
+   "fetched": "2027-01-02T06:57:32.531393+00:00",
    "expired": false,
    "state": "warn"
   },
@@ -449,14 +449,14 @@
    "desc": "Actif coté 24 h/24 : le premier à réagir aux chocs du week-end.",
    "src": "https://www.coingecko.com/fr/pi%C3%A8ces/bitcoin",
    "srcName": "CoinGecko",
-   "v": -5.147027999413477,
-   "d": "2027-01-02T00:18:48+00:00",
-   "extra": "Cours : 44 429 €",
+   "v": -4.97668191347944,
+   "d": "2027-01-02T06:57:30+00:00",
+   "extra": "Cours : 44 465 €",
    "status": "ok",
    "error": null,
-   "fetched": "2027-01-02T00:18:41.773376+00:00",
+   "fetched": "2027-01-02T06:57:32.531393+00:00",
    "expired": false,
-   "state": "warn"
+   "state": "ok"
   },
   {
    "id": "F17",
@@ -482,7 +482,7 @@
    "extra": null,
    "status": "ok",
    "error": null,
-   "fetched": "2027-01-02T00:18:41.773376+00:00",
+   "fetched": "2027-01-02T06:57:32.531393+00:00",
    "expired": false,
    "state": "warn"
   },
@@ -510,7 +510,7 @@
    "extra": "Indicateur national : 9 384 (sem. précédente 11 166)",
    "status": "ok",
    "error": null,
-   "fetched": "2027-01-02T00:18:41.773376+00:00",
+   "fetched": "2027-01-02T06:57:32.531393+00:00",
    "expired": false,
    "state": "ok"
   },
@@ -538,7 +538,7 @@
    "extra": "7,3 % des passages (2026-S52) · SOS Médecins 22,0 %",
    "status": "ok",
    "error": null,
-   "fetched": "2027-01-02T00:18:41.773376+00:00",
+   "fetched": "2027-01-02T06:57:32.531393+00:00",
    "expired": false,
    "state": "warn"
   },
@@ -561,12 +561,12 @@
    "desc": "Un recul net et durable trahit un ralentissement industriel (attention aux effets météo).",
    "src": "https://www.rte-france.com/eco2mix",
    "srcName": "RTE éCO2mix (ODRÉ)",
-   "v": 9.234175304417835,
-   "d": "2027-01-02T00:00:00+00:00",
-   "extra": "54 273 MW (J-7 : 49 685 MW)",
+   "v": 10.532048252193738,
+   "d": "2027-01-02T06:30:00+00:00",
+   "extra": "53 786 MW (J-7 : 48 661 MW)",
    "status": "ok",
    "error": null,
-   "fetched": "2027-01-02T00:18:41.773376+00:00",
+   "fetched": "2027-01-02T06:57:32.531393+00:00",
    "expired": false,
    "state": "ok"
   },
@@ -588,12 +588,12 @@
    "desc": "Reflet de la disponibilité du parc EDF. Faible = risque de tension électrique.",
    "src": "https://www.rte-france.com/eco2mix",
    "srcName": "RTE éCO2mix (ODRÉ)",
-   "v": 48307.0,
-   "d": "2027-01-02T00:00:00+00:00",
+   "v": 48424.0,
+   "d": "2027-01-02T06:30:00+00:00",
    "extra": null,
    "status": "ok",
    "error": null,
-   "fetched": "2027-01-02T00:18:41.773376+00:00",
+   "fetched": "2027-01-02T06:57:32.531393+00:00",
    "expired": false,
    "state": "ok"
   },
@@ -616,12 +616,12 @@
    "src": "https://opensky-network.org/",
    "srcName": "OpenSky Network",
    "daytime": true,
-   "v": 43.0,
-   "d": "2027-01-02T00:18:54+00:00",
+   "v": 477.0,
+   "d": "2027-01-02T06:58:35+00:00",
    "extra": null,
    "status": "ok",
    "error": null,
-   "fetched": "2027-01-02T00:18:41.773376+00:00",
+   "fetched": "2027-01-02T06:57:32.531393+00:00",
    "expired": false,
    "state": "ok"
   },
@@ -650,7 +650,7 @@
    "extra": "Indice 91,5 (base 100 = 1er février 2020)",
    "status": "ok",
    "error": null,
-   "fetched": "2027-01-02T00:18:41.773376+00:00",
+   "fetched": "2027-01-02T06:57:32.531393+00:00",
    "expired": false,
    "state": "warn"
   },
@@ -678,7 +678,7 @@
    "extra": "Mois précédent : 90,7",
    "status": "ok",
    "error": null,
-   "fetched": "2027-01-02T00:18:41.773376+00:00",
+   "fetched": "2027-01-02T06:57:32.531393+00:00",
    "expired": false,
    "state": "bad"
   },
@@ -707,7 +707,7 @@
    "extra": "69 974 créations en 2026-11",
    "status": "ok",
    "error": null,
-   "fetched": "2027-01-02T00:18:41.773376+00:00",
+   "fetched": "2027-01-02T06:57:32.531393+00:00",
    "expired": false,
    "state": "warn"
   },
@@ -736,7 +736,7 @@
    "extra": "153 548 voitures en 2026-11",
    "status": "ok",
    "error": null,
-   "fetched": "2027-01-02T00:18:41.773376+00:00",
+   "fetched": "2027-01-02T06:57:32.531393+00:00",
    "expired": false,
    "state": "ok"
   },
@@ -764,7 +764,7 @@
    "extra": "-0,7 % sur un an",
    "status": "ok",
    "error": null,
-   "fetched": "2027-01-02T00:18:41.773376+00:00",
+   "fetched": "2027-01-02T06:57:32.531393+00:00",
    "expired": false,
    "state": "warn"
   },
@@ -786,12 +786,12 @@
    "desc": "Sentiment moyen des articles publiés en France. Plus négatif = climat anxiogène.",
    "src": "https://www.gdeltproject.org/",
    "srcName": "GDELT Project",
-   "v": -0.60685,
-   "d": "2027-01-01T10:00:00+00:00",
+   "v": 0.2756625,
+   "d": "2027-01-02T06:15:00+00:00",
    "extra": "Moyenne des 2 dernières heures",
-   "status": "stale",
-   "error": "GDELT : limite de requêtes atteinte",
-   "fetched": "2027-01-01T10:57:04.725223+00:00",
+   "status": "ok",
+   "error": null,
+   "fetched": "2027-01-02T06:57:32.531393+00:00",
    "expired": false,
    "state": "ok"
   },
@@ -814,11 +814,11 @@
    "src": "https://vigieau.gouv.fr/",
    "srcName": "VigiEau",
    "v": 14.0,
-   "d": "2027-01-01T18:50:54.783613+00:00",
+   "d": "2027-01-02T06:57:32.531393+00:00",
    "extra": "+ 5 en alerte renforcée",
-   "status": "stale",
-   "error": "HTTPError: 404 Client Error: Not Found for url: https://api.vigieau.gouv.fr/api/departements",
-   "fetched": "2027-01-01T18:50:54.783613+00:00",
+   "status": "ok",
+   "error": null,
+   "fetched": "2027-01-02T06:57:32.531393+00:00",
    "expired": false,
    "state": "warn"
   },
@@ -841,11 +841,11 @@
    "src": "https://ioda.inetintel.cc.gatech.edu/country/FR",
    "srcName": "IODA (Georgia Tech)",
    "v": 0.0,
-   "d": "2027-01-02T00:18:41.773376+00:00",
+   "d": "2027-01-02T06:57:32.531393+00:00",
    "extra": null,
    "status": "ok",
    "error": null,
-   "fetched": "2027-01-02T00:18:41.773376+00:00",
+   "fetched": "2027-01-02T06:57:32.531393+00:00",
    "expired": false,
    "state": "ok"
   },
@@ -873,7 +873,7 @@
    "extra": "92 déclarations en 2 semaines, 8 préfectures",
    "status": "ok",
    "error": null,
-   "fetched": "2027-01-02T00:18:41.773376+00:00",
+   "fetched": "2027-01-02T06:57:32.531393+00:00",
    "expired": false,
    "state": "ok"
   }
